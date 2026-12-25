@@ -1,13 +1,19 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { ThemeMode, ThemePreference } from '../types/content';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { DEFAULT_PALETTE_ID, isValidPaletteId } from '../lib/palettes';
+import { ThemeMode, ThemePaletteId, ThemePreference } from '../types/content';
 
 const STORAGE_KEY = 'sxhs_theme_preference';
+const PALETTE_STORAGE_KEY = 'sxhs_theme_palette_id';
 
 interface ThemeContextValue {
   preference: ThemePreference;
   resolvedTheme: ThemeMode;
+  paletteId: ThemePaletteId;
+  activePaletteId: ThemePaletteId;
   setThemePreference: (pref: ThemePreference) => void;
   toggleTheme: () => void;
+  applySitePalette: (palette: ThemePaletteId) => void;
+  setPreviewPalette: (palette: ThemePaletteId | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -30,9 +36,24 @@ function getInitialPreference(): ThemePreference {
   return 'system';
 }
 
+function getInitialPalette(): ThemePaletteId {
+  if (typeof window === 'undefined') return DEFAULT_PALETTE_ID;
+  try {
+    const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+    if (isValidPaletteId(stored)) {
+      return stored;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_PALETTE_ID;
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(getInitialPreference);
   const [systemTheme, setSystemTheme] = useState<ThemeMode>(getSystemTheme);
+  const [paletteId, setPaletteId] = useState<ThemePaletteId>(getInitialPalette);
+  const [previewPaletteId, setPreviewPaletteId] = useState<ThemePaletteId | null>(null);
 
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -45,6 +66,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resolvedTheme: ThemeMode = preference === 'system' ? systemTheme : preference;
+  const activePaletteId: ThemePaletteId = previewPaletteId ?? paletteId;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -55,7 +77,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [resolvedTheme]);
 
-  const setThemePreference = (pref: ThemePreference) => {
+  useEffect(() => {
+    document.documentElement.setAttribute('data-palette', activePaletteId);
+  }, [activePaletteId]);
+
+  const setThemePreference = useCallback((pref: ThemePreference) => {
     setPreferenceState(pref);
     try {
       if (pref === 'system') {
@@ -66,16 +92,54 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
-  };
+  }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     const next: ThemeMode = resolvedTheme === 'dark' ? 'light' : 'dark';
     setThemePreference(next);
-  };
+  }, [resolvedTheme, setThemePreference]);
+
+  const applySitePalette = useCallback((nextPalette: ThemePaletteId) => {
+    const safePalette = isValidPaletteId(nextPalette) ? nextPalette : DEFAULT_PALETTE_ID;
+    setPaletteId(safePalette);
+    try {
+      window.localStorage.setItem(PALETTE_STORAGE_KEY, safePalette);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const setPreviewPalette = useCallback((nextPreview: ThemePaletteId | null) => {
+    if (nextPreview === null) {
+      setPreviewPaletteId(null);
+      return;
+    }
+    if (isValidPaletteId(nextPreview)) {
+      setPreviewPaletteId(nextPreview);
+    }
+  }, []);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ preference, resolvedTheme, setThemePreference, toggleTheme }),
-    [preference, resolvedTheme],
+    () => ({
+      preference,
+      resolvedTheme,
+      paletteId,
+      activePaletteId,
+      setThemePreference,
+      toggleTheme,
+      applySitePalette,
+      setPreviewPalette,
+    }),
+    [
+      preference,
+      resolvedTheme,
+      paletteId,
+      activePaletteId,
+      setThemePreference,
+      toggleTheme,
+      applySitePalette,
+      setPreviewPalette,
+    ],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

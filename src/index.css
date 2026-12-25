@@ -23,7 +23,8 @@
   --color-heritage-soft: var(--sx-heritage-soft);
 }
 
-:root {
+:root,
+:root[data-palette="xavier-navy"] {
   color-scheme: light;
   --sx-canvas: #fbf9f5;
   --sx-surface: #f4f0e8;
@@ -41,7 +42,8 @@
   --sx-heritage-soft: #f5ecdf;
 }
 
-.dark {
+.dark,
+.dark[data-palette="xavier-navy"] {
   color-scheme: dark;
   --sx-canvas: #141413;
   --sx-surface: #1d1c1a;
@@ -57,6 +59,391 @@
   --sx-accent-soft: #1d2836;
   --sx-heritage: #d4a359;
   --sx-heritage-soft: #2c2419;
+}
+
+/* 2. Heritage Maroon & Brass */
+:root[data-palette="heritage-maroon"] {
+  --sx-canvas: #fcf9f7;
+  --sx-surface: #f5eeea;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #1f1719;
+  --sx-ink-muted: #57484c;
+  --sx-ink-subtle: #77666b;
+  --sx-line: #e7dce0;
+  --sx-line-strong: #d3c2c8;
+  --sx-accent: #7c1d2c;
+  --sx-accent-hover: #601521;
+  --sx-accent-contrast: #fff8f9;
+  --sx-accent-soft: #f7e9ec;
+  --sx-heritage: #8f5a1c;
+  --sx-heritage-soft: #f6ede0;
+}
+
+.dark[data-palette="heritage-maroon"] {
+  --sx-canvas: #171214;
+  --sx-surface: #211a1d;
+  --sx-surface-elevated: #292124;
+  --sx-ink: #f0e8ea;
+  --sx-ink-muted: #c0b1b6;
+  --sx-ink-subtle: #96858b;
+  --sx-line: #362a2f;
+  --sx-line-strong: #4d3d43;
+  --sx-accent: #e28c98;
+  --sx-accent-hover: #f0a7b1;
+  --sx-accent-contrast: #240c10;
+  --sx-accent-soft: #351d22;
+  --sx-heritage: #d9a75f;
+  --sx-heritage-soft: #2e2418;
+}
+
+/* 3. Emerald Campus & Ochre */
+:root[data-palette="emerald-crest"] {
+  --sx-canvas: #f8faf8;
+  --sx-surface: #eef3ef;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #151e19;
+  --sx-ink-muted: #46554d;
+  --sx-ink-subtle: #65746c;
+  --sx-line: #d9e3dc;
+  --sx-line-strong: #c0cfc5;
+  --sx-accent: #14533c;
+  --sx-accent-hover: #0e3e2d;
+  --sx-accent-contrast: #f4fbf7;
+  --sx-accent-soft: #e5f2ec;
+  --sx-heritage: #8c5a18;
+  --sx-heritage-soft: #f5ecdc;
+}
+
+.dark[data-palette="emerald-crest"] {
+  --sx-canvas: #111613;
+  --sx-surface: #19211d;
+  --sx-surface-elevated: #202a25;
+  --sx-ink: #e6efe9;
+  --sx-ink-muted: #aec0b5;
+  --sx-ink-subtle: #82968b;
+  --sx-line: #29362f;
+  --sx-line-strong: #3d4f45;
+  --sx-accent: #69c49d;
+  --sx-accent-hover: #86d6b4;
+  --sx-accent-contrast: #0b2118;
+  --sx-accent-soft: #183026;
+  --sx-heritage: #d8a95f;
+  --sx-heritage-soft: #2c2518;
+}
+
+/* 4. Gujarat Sandstone & Indigo */
+:root[data-palette="saffron-sandstone"] {
+  --sx-canvas: #fdfaf5;
+  --sx-surface: #f6efe4;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #211914;
+  --sx-ink-muted: #5a4c42;
+  --sx-ink-subtle: #7a6b60;
+  --sx-line: #e8dccb;
+  --sx-line-strong: #d5c4ac;
+  --sx-accent: #9a3412;
+  --sx-accent-hover: #7c280d;
+  --sx-accent-contrast: #fffaf5;
+  --sx-accent-soft: #faeae2;
+  --sx-heritage: #2c426e;
+  --sx-heritage-soft: #eaeff7;
+}
+
+.dark[data-palette="saffron-sandstone"] {
+  --sx-canvas: #171310;
+  --sx-surface: #211b17;
+  --sx-surface-elevated: #2a221d;
+  --sx-ink: #f1e9e1;
+  --sx-ink-muted: #c2b4a7;
+  --sx-ink-subtle: #97887a;
+  --sx-line: #362c25;
+  --sx-line-strong: #4d3f35;
+  --sx-accent: #f09464;
+  --sx-accent-hover: #f7ad87;
+  --sx-accent-contrast: #261006;
+  --sx-accent-soft: #362117;
+  --sx-heritage: #8ea9db;
+  --sx-heritage-soft: #1d2536;
+}
+
+/* 5. Sapphire Uniform Blue */
+:root[data-palette="sapphire-sky"] {
+  --sx-canvas: #f8fafd;
+  --sx-surface: #edf2f9;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #131b26;
+  --sx-ink-muted: #465366;
+  --sx-ink-subtle: #66748a;
+  --sx-line: #d9e2ef;
+  --sx-line-strong: #bfcce0;
+  --sx-accent: #1d4ed8;
+  --sx-accent-hover: #1e40af;
+  --sx-accent-contrast: #f8fbff;
+  --sx-accent-soft: #e6eefc;
+  --sx-heritage: #7c5319;
+  --sx-heritage-soft: #f5eddf;
+}
+
+.dark[data-palette="sapphire-sky"] {
+  --sx-canvas: #10151e;
+  --sx-surface: #171f2c;
+  --sx-surface-elevated: #1e2838;
+  --sx-ink: #e8eef8;
+  --sx-ink-muted: #b0bdd1;
+  --sx-ink-subtle: #8494ad;
+  --sx-line: #28354a;
+  --sx-line-strong: #3b4d6a;
+  --sx-accent: #7eb2ff;
+  --sx-accent-hover: #9fc7ff;
+  --sx-accent-contrast: #0b1930;
+  --sx-accent-soft: #1a2a45;
+  --sx-heritage: #d9ac62;
+  --sx-heritage-soft: #2b2418;
+}
+
+/* 6. Botanical Teal & Bronze */
+:root[data-palette="teal-botanical"] {
+  --sx-canvas: #f7fbfb;
+  --sx-surface: #ebf3f3;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #131f20;
+  --sx-ink-muted: #455658;
+  --sx-ink-subtle: #657678;
+  --sx-line: #d7e4e5;
+  --sx-line-strong: #bdd0d2;
+  --sx-accent: #0f5c63;
+  --sx-accent-hover: #0a464c;
+  --sx-accent-contrast: #f4fcfc;
+  --sx-accent-soft: #e4f3f4;
+  --sx-heritage: #8a5520;
+  --sx-heritage-soft: #f5ece1;
+}
+
+.dark[data-palette="teal-botanical"] {
+  --sx-canvas: #101718;
+  --sx-surface: #172123;
+  --sx-surface-elevated: #1f2b2e;
+  --sx-ink: #e5f0f1;
+  --sx-ink-muted: #adc0c2;
+  --sx-ink-subtle: #809699;
+  --sx-line: #28373a;
+  --sx-line-strong: #3c5156;
+  --sx-accent: #62c3cc;
+  --sx-accent-hover: #82d4dc;
+  --sx-accent-contrast: #092124;
+  --sx-accent-soft: #173034;
+  --sx-heritage: #d6a460;
+  --sx-heritage-soft: #2c2419;
+}
+
+/* 7. Academic Plum & Gold */
+:root[data-palette="plum-academic"] {
+  --sx-canvas: #fbf9fc;
+  --sx-surface: #f3eef6;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #1e1721;
+  --sx-ink-muted: #534859;
+  --sx-ink-subtle: #73667a;
+  --sx-line: #e4dbe8;
+  --sx-line-strong: #cfc0d6;
+  --sx-accent: #5b2166;
+  --sx-accent-hover: #45174e;
+  --sx-accent-contrast: #fcf8fd;
+  --sx-accent-soft: #f2e8f5;
+  --sx-heritage: #8d5b1a;
+  --sx-heritage-soft: #f6ede0;
+}
+
+.dark[data-palette="plum-academic"] {
+  --sx-canvas: #161218;
+  --sx-surface: #201a23;
+  --sx-surface-elevated: #28212c;
+  --sx-ink: #eee8f2;
+  --sx-ink-muted: #bcb0c4;
+  --sx-ink-subtle: #91829b;
+  --sx-line: #342a3a;
+  --sx-line-strong: #4a3c52;
+  --sx-accent: #cf92db;
+  --sx-accent-hover: #deb0e8;
+  --sx-accent-contrast: #220c26;
+  --sx-accent-soft: #311d36;
+  --sx-heritage: #d9a95e;
+  --sx-heritage-soft: #2c2418;
+}
+
+/* 8. Modern Charcoal & Cobalt */
+:root[data-palette="charcoal-slate"] {
+  --sx-canvas: #f9fafb;
+  --sx-surface: #eff1f4;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #14171c;
+  --sx-ink-muted: #4b525c;
+  --sx-ink-subtle: #6b7280;
+  --sx-line: #dde1e7;
+  --sx-line-strong: #c4cbd5;
+  --sx-accent: #273647;
+  --sx-accent-hover: #192430;
+  --sx-accent-contrast: #f8fafc;
+  --sx-accent-soft: #e8edf2;
+  --sx-heritage: #1d4ed8;
+  --sx-heritage-soft: #e8effd;
+}
+
+.dark[data-palette="charcoal-slate"] {
+  --sx-canvas: #121417;
+  --sx-surface: #1b1e23;
+  --sx-surface-elevated: #23272e;
+  --sx-ink: #eceff4;
+  --sx-ink-muted: #b4bcc8;
+  --sx-ink-subtle: #8892a0;
+  --sx-line: #2d323b;
+  --sx-line-strong: #424956;
+  --sx-accent: #93b4dc;
+  --sx-accent-hover: #b0caea;
+  --sx-accent-contrast: #101822;
+  --sx-accent-soft: #222c38;
+  --sx-heritage: #7caeff;
+  --sx-heritage-soft: #1a273d;
+}
+
+/* 9. Courtyard Olive & Rust */
+:root[data-palette="olive-courtyard"] {
+  --sx-canvas: #fafaf5;
+  --sx-surface: #f1f1e6;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #1c1e15;
+  --sx-ink-muted: #505344;
+  --sx-ink-subtle: #707361;
+  --sx-line: #e1e1d0;
+  --sx-line-strong: #cacab4;
+  --sx-accent: #3f5321;
+  --sx-accent-hover: #2f3f17;
+  --sx-accent-contrast: #f9fbf5;
+  --sx-accent-soft: #ebf1e3;
+  --sx-heritage: #8f3f1d;
+  --sx-heritage-soft: #f7eae4;
+}
+
+.dark[data-palette="olive-courtyard"] {
+  --sx-canvas: #141611;
+  --sx-surface: #1d2018;
+  --sx-surface-elevated: #25291f;
+  --sx-ink: #eceee4;
+  --sx-ink-muted: #b8bca9;
+  --sx-ink-subtle: #8e937d;
+  --sx-line: #303427;
+  --sx-line-strong: #464c3a;
+  --sx-accent: #a4c472;
+  --sx-accent-hover: #bad68e;
+  --sx-accent-contrast: #162009;
+  --sx-accent-soft: #263118;
+  --sx-heritage: #e59370;
+  --sx-heritage-soft: #332018;
+}
+
+/* 10. Burgundy Rose & Slate */
+:root[data-palette="burgundy-rose"] {
+  --sx-canvas: #fcf9fa;
+  --sx-surface: #f5eef1;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #20161a;
+  --sx-ink-muted: #58474e;
+  --sx-ink-subtle: #78666d;
+  --sx-line: #e8dce1;
+  --sx-line-strong: #d4c2ca;
+  --sx-accent: #881c46;
+  --sx-accent-hover: #6b1436;
+  --sx-accent-contrast: #fff8fa;
+  --sx-accent-soft: #f8e8ef;
+  --sx-heritage: #334e68;
+  --sx-heritage-soft: #e9eff5;
+}
+
+.dark[data-palette="burgundy-rose"] {
+  --sx-canvas: #171214;
+  --sx-surface: #211a1e;
+  --sx-surface-elevated: #2a2126;
+  --sx-ink: #f1e8ec;
+  --sx-ink-muted: #c2b0b8;
+  --sx-ink-subtle: #97838c;
+  --sx-line: #362a30;
+  --sx-line-strong: #4e3d46;
+  --sx-accent: #e68cab;
+  --sx-accent-hover: #f2a8c1;
+  --sx-accent-contrast: #260a15;
+  --sx-accent-soft: #361c27;
+  --sx-heritage: #8fb0cf;
+  --sx-heritage-soft: #1d2733;
+}
+
+/* 11. Ocean Indigo & Copper */
+:root[data-palette="ocean-indigo"] {
+  --sx-canvas: #f8f9fd;
+  --sx-surface: #edeff9;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #161826;
+  --sx-ink-muted: #494d66;
+  --sx-ink-subtle: #696e8a;
+  --sx-line: #dce0f0;
+  --sx-line-strong: #c2c8e0;
+  --sx-accent: #2c3282;
+  --sx-accent-hover: #1f2463;
+  --sx-accent-contrast: #f8f9ff;
+  --sx-accent-soft: #eaecfa;
+  --sx-heritage: #9c4c1b;
+  --sx-heritage-soft: #f8ece4;
+}
+
+.dark[data-palette="ocean-indigo"] {
+  --sx-canvas: #11131e;
+  --sx-surface: #191c2b;
+  --sx-surface-elevated: #212538;
+  --sx-ink: #e9ecf8;
+  --sx-ink-muted: #b3b9d1;
+  --sx-ink-subtle: #868ead;
+  --sx-line: #2b304a;
+  --sx-line-strong: #40476a;
+  --sx-accent: #959df0;
+  --sx-accent-hover: #b1b8f7;
+  --sx-accent-contrast: #10132e;
+  --sx-accent-soft: #202445;
+  --sx-heritage: #e89c6d;
+  --sx-heritage-soft: #332218;
+}
+
+/* 12. Warm Espresso & Amber */
+:root[data-palette="warm-espresso"] {
+  --sx-canvas: #fcfaf6;
+  --sx-surface: #f4eee6;
+  --sx-surface-elevated: #ffffff;
+  --sx-ink: #201914;
+  --sx-ink-muted: #584c42;
+  --sx-ink-subtle: #786a5e;
+  --sx-line: #e6dccf;
+  --sx-line-strong: #d1c2b0;
+  --sx-accent: #59351e;
+  --sx-accent-hover: #422614;
+  --sx-accent-contrast: #fdfaf6;
+  --sx-accent-soft: #f4ebe3;
+  --sx-heritage: #945a11;
+  --sx-heritage-soft: #f7eedc;
+}
+
+.dark[data-palette="warm-espresso"] {
+  --sx-canvas: #161310;
+  --sx-surface: #201b17;
+  --sx-surface-elevated: #29231d;
+  --sx-ink: #efe9e2;
+  --sx-ink-muted: #bfb4a8;
+  --sx-ink-subtle: #948779;
+  --sx-line: #352d25;
+  --sx-line-strong: #4c4035;
+  --sx-accent: #d6a47c;
+  --sx-accent-hover: #e5bc9b;
+  --sx-accent-contrast: #24150a;
+  --sx-accent-soft: #33251a;
+  --sx-heritage: #e2af5e;
+  --sx-heritage-soft: #302617;
 }
 
 @layer base {

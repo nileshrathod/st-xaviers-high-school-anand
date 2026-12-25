@@ -22,6 +22,8 @@ const EVENT_CATEGORIES: EventCategory[] = [
   'school_trip',
   'alumni',
   'community',
+  'holiday',
+  'vacation',
   'other',
 ];
 
@@ -222,7 +224,30 @@ export function EventsPage() {
                       <span aria-hidden="true">·</span>
                       <span>{t(`events.categories.${evt.category}`)}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{formatSchoolDate(evt.eventDate, language)}</span>
+                      <span>
+                        {formatSchoolDate(evt.eventDate, language)}
+                        {evt.endDate && evt.endDate > evt.eventDate
+                          ? ` – ${formatSchoolDate(evt.endDate, language)}`
+                          : ''}
+                      </span>
+                      {(evt.schoolStatus === 'closed' ||
+                        evt.category === 'holiday' ||
+                        evt.category === 'vacation') && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-rose-700 dark:text-rose-300">
+                            {t('calendar.status_closed')}
+                          </span>
+                        </>
+                      )}
+                      {evt.schoolStatus === 'half_day' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-amber-700 dark:text-amber-300">
+                            {t('calendar.status_half_day')}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <h2 className="mt-2 font-serif text-lg font-semibold leading-snug text-ink">
                       <Link to={`/events/${evt.id}`} className="hover:text-accent">

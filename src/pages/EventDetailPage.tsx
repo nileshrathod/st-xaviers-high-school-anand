@@ -76,7 +76,30 @@ export function EventDetailPage() {
           <span aria-hidden="true">·</span>
           <span>{t(`events.categories.${evt.category}`)}</span>
           <span aria-hidden="true">·</span>
-          <span>{formatSchoolDate(evt.eventDate, language)}</span>
+          <span>
+            {formatSchoolDate(evt.eventDate, language)}
+            {evt.endDate && evt.endDate > evt.eventDate
+              ? ` – ${formatSchoolDate(evt.endDate, language)}`
+              : ''}
+          </span>
+          {(evt.schoolStatus === 'closed' ||
+            evt.category === 'holiday' ||
+            evt.category === 'vacation') && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-semibold text-rose-700 dark:text-rose-300">
+                {t('calendar.status_closed')}
+              </span>
+            </>
+          )}
+          {evt.schoolStatus === 'half_day' && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
+                {t('calendar.status_half_day')}
+              </span>
+            </>
+          )}
           {evt.startTime && (
             <>
               <span aria-hidden="true">·</span>

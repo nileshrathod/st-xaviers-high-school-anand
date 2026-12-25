@@ -86,6 +86,11 @@ class LocalSchoolStore {
         const mergedSettings: SchoolSettings = {
           ...seed.settings,
           ...(parsed.settings ?? {}),
+          themePaletteId: parsed.settings?.themePaletteId || seed.settings.themePaletteId,
+          coordinates: {
+            ...seed.settings.coordinates,
+            ...(parsed.settings?.coordinates ?? {}),
+          },
           announcementTicker: {
             ...seed.settings.announcementTicker,
             ...(parsed.settings?.announcementTicker ?? {}),

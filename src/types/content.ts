@@ -2,6 +2,22 @@ export type Language = 'en' | 'gu';
 export type ThemeMode = 'light' | 'dark';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type ThemePaletteId =
+  | 'xavier-navy'
+  | 'heritage-maroon'
+  | 'emerald-crest'
+  | 'saffron-sandstone'
+  | 'sapphire-sky'
+  | 'teal-botanical'
+  | 'plum-academic'
+  | 'charcoal-slate'
+  | 'olive-courtyard'
+  | 'burgundy-rose'
+  | 'ocean-indigo'
+  | 'warm-espresso';
+
+export type SchoolDayStatus = 'open' | 'closed' | 'half_day';
+
 export interface BilingualText {
   en: string;
   gu: string;
@@ -23,6 +39,8 @@ export type EventCategory =
   | 'school_trip'
   | 'alumni'
   | 'community'
+  | 'holiday'
+  | 'vacation'
   | 'other';
 
 export type NoticeCategory =
@@ -39,6 +57,7 @@ export interface SchoolSettings {
   name: BilingualText;
   shortName: BilingualText;
   tagline: BilingualText;
+  themePaletteId: ThemePaletteId;
   udiseCode: string;
   establishedYear: string;
   establishedNote: BilingualText;
@@ -149,7 +168,9 @@ export interface SchoolEvent {
   title: BilingualText;
   description: BilingualText;
   category: EventCategory;
-  eventDate: string; // YYYY-MM-DD
+  eventDate: string; // YYYY-MM-DD (start date)
+  endDate?: string | null; // YYYY-MM-DD (optional end date for multi-day vacations/holidays)
+  schoolStatus?: SchoolDayStatus; // open | closed | half_day
   startTime?: string;
   endTime?: string;
   venue: BilingualText;

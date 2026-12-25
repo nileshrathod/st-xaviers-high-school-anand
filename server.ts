@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import express, { NextFunction, Request, Response } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
+import { isValidPaletteId } from './src/lib/palettes';
 import { parseYouTubeInput } from './src/lib/youtube';
 import {
   AdminRole,
@@ -19,6 +20,7 @@ import {
   PhotoAlbum,
   PublicationStatus,
   PublicSitePayload,
+  SchoolDayStatus,
   SchoolEvent,
   SchoolFormRecord,
   StaffProfile,
@@ -161,8 +163,12 @@ const VALID_EVENT_CATEGORIES: EventCategory[] = [
   'school_trip',
   'alumni',
   'community',
+  'holiday',
+  'vacation',
   'other',
 ];
+
+const VALID_SCHOOL_DAY_STATUSES: SchoolDayStatus[] = ['open', 'closed', 'half_day'];
 
 const VALID_NOTICE_CATEGORIES: NoticeCategory[] = [
   'announcement',
@@ -591,6 +597,21 @@ async function startServer() {
       return res.status(400).json({ error: 'English event title and valid YYYY-MM-DD date are required.' });
     }
 
+    const rawEndDate = sanitizeText(req.body?.endDate, 20);
+    let endDate: string | null = null;
+    if (rawEndDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rawEndDate) || rawEndDate < eventDate) {
+        return res.status(400).json({ error: 'End date must be a valid YYYY-MM-DD date on or after the start date.' });
+      }
+      endDate = rawEndDate;
+    }
+
+    const defaultSchoolStatus: SchoolDayStatus =
+      category === 'holiday' || category === 'vacation' ? 'closed' : 'open';
+    const schoolStatus: SchoolDayStatus = VALID_SCHOOL_DAY_STATUSES.includes(req.body?.schoolStatus)
+      ? (req.body.schoolStatus as SchoolDayStatus)
+      : defaultSchoolStatus;
+
     const status = resolveRequestedStatus(req.body?.status, session.role, false);
     const verificationStatus = VALID_VERIFICATION.includes(req.body?.verificationStatus)
       ? (req.body.verificationStatus as VerificationStatus)
@@ -605,6 +626,8 @@ async function startServer() {
       description,
       category,
       eventDate,
+      endDate,
+      schoolStatus,
       startTime: sanitizeText(req.body?.startTime, 10) || undefined,
       endTime: sanitizeText(req.body?.endTime, 10) || undefined,
       venue,
@@ -630,7 +653,7 @@ async function startServer() {
       action: 'CREATE_EVENT',
       entityType: 'event',
       entityId: record.id,
-      summary: `Created event "${record.title.en}" (${record.status})`,
+      summary: `Created ${record.category} "${record.title.en}" (${record.status})`,
     });
 
     res.status(201).json(record);
@@ -648,6 +671,25 @@ async function startServer() {
       return res.status(400).json({ error: 'Valid English title and YYYY-MM-DD date are required.' });
     }
 
+    let nextEndDate: string | null = existing.endDate ?? null;
+    if (req.body?.endDate !== undefined) {
+      const rawEnd = sanitizeText(req.body.endDate, 20);
+      if (!rawEnd) {
+        nextEndDate = null;
+      } else if (!/^\d{4}-\d{2}-\d{2}$/.test(rawEnd) || rawEnd < eventDate) {
+        return res.status(400).json({ error: 'End date must be on or after the start date.' });
+      } else {
+        nextEndDate = rawEnd;
+      }
+    }
+
+    const nextCategory: EventCategory = VALID_EVENT_CATEGORIES.includes(req.body?.category)
+      ? req.body.category
+      : existing.category;
+    const nextSchoolStatus: SchoolDayStatus = VALID_SCHOOL_DAY_STATUSES.includes(req.body?.schoolStatus)
+      ? (req.body.schoolStatus as SchoolDayStatus)
+      : existing.schoolStatus ?? (nextCategory === 'holiday' || nextCategory === 'vacation' ? 'closed' : 'open');
+
     const nextStatus =
       req.body?.status !== undefined
         ? resolveRequestedStatus(req.body.status, session.role, false)
@@ -659,8 +701,10 @@ async function startServer() {
       title,
       description: req.body?.description ? sanitizeBilingual(req.body.description, 4000) : existing.description,
       venue: req.body?.venue ? sanitizeBilingual(req.body.venue, 240) : existing.venue,
-      category: VALID_EVENT_CATEGORIES.includes(req.body?.category) ? req.body.category : existing.category,
+      category: nextCategory,
       eventDate,
+      endDate: nextEndDate,
+      schoolStatus: nextSchoolStatus,
       startTime: req.body?.startTime !== undefined ? sanitizeText(req.body.startTime, 10) || undefined : existing.startTime,
       endTime: req.body?.endTime !== undefined ? sanitizeText(req.body.endTime, 10) || undefined : existing.endTime,
       coverMediaId: req.body?.coverMediaId !== undefined ? sanitizeText(req.body.coverMediaId, 80) || null : existing.coverMediaId,
@@ -1699,12 +1743,27 @@ async function startServer() {
     const current = schoolStore.db.settings;
     const body = req.body || {};
 
+    const nextLat = Number(body.coordinates?.lat);
+    const nextLng = Number(body.coordinates?.lng);
+    const nextGoogleMapsUrl =
+      body.coordinates?.googleMapsUrl !== undefined
+        ? sanitizeOptionalUrl(body.coordinates.googleMapsUrl) || current.coordinates.googleMapsUrl
+        : current.coordinates.googleMapsUrl;
+
     const nextSettings = {
       ...current,
       name: body.name ? sanitizeBilingual(body.name, 160) : current.name,
       shortName: body.shortName ? sanitizeBilingual(body.shortName, 120) : current.shortName,
       tagline: body.tagline ? sanitizeBilingual(body.tagline, 300) : current.tagline,
+      themePaletteId: isValidPaletteId(body.themePaletteId)
+        ? body.themePaletteId
+        : current.themePaletteId,
       address: body.address ? sanitizeBilingual(body.address, 360) : current.address,
+      coordinates: {
+        lat: Number.isFinite(nextLat) && nextLat >= -90 && nextLat <= 90 ? nextLat : current.coordinates.lat,
+        lng: Number.isFinite(nextLng) && nextLng >= -180 && nextLng <= 180 ? nextLng : current.coordinates.lng,
+        googleMapsUrl: nextGoogleMapsUrl,
+      },
       contact: {
         ...current.contact,
         phone: body.contact?.phone !== undefined ? sanitizeText(body.contact.phone, 40) || null : current.contact.phone,

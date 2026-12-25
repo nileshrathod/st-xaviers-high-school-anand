@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS events (
   description_gu TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL,
   event_date TEXT NOT NULL,
+  end_date TEXT,
+  school_status TEXT NOT NULL DEFAULT 'open' CHECK (school_status IN ('open', 'closed', 'half_day')),
   start_time TEXT,
   end_time TEXT,
   venue_en TEXT NOT NULL DEFAULT '',

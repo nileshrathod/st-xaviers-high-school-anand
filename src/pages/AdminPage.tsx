@@ -6,6 +6,7 @@ import {
   FileText,
   LogOut,
   Minus,
+  Palette,
   Plus,
   ShieldCheck,
   Trash2,
@@ -16,9 +17,11 @@ import { WelcomePopupModal } from '../components/WelcomePopupModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { resolvePublicAssetUrl } from '../lib/assets';
 import { formatSchoolDate, resolveBilingual } from '../lib/bilingual';
+import { DEFAULT_PALETTE_ID, isValidPaletteId, SCHOOL_PALETTES } from '../lib/palettes';
 import { parseYouTubeInput } from '../lib/youtube';
 import {
   AdminRole,
@@ -36,10 +39,12 @@ import {
   NoticeRecord,
   PhotoAlbum,
   PublicationStatus,
+  SchoolDayStatus,
   SchoolEvent,
   SchoolFormRecord,
   SchoolSettings,
   StaffProfile,
+  ThemePaletteId,
   VideoRecord,
   WelcomePopupConfig,
 } from '../types/content';
@@ -81,6 +86,7 @@ export function AdminPage() {
   const { language, t } = useLanguage();
   const { session, loading: authLoading, setupFirstAdmin, login, logout, authFetch } = useAuth();
   const { refresh: refreshPublicSite } = useSiteData();
+  const { applySitePalette, setPreviewPalette } = useTheme();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [adminData, setAdminData] = useState<AdminBootstrapData | null>(null);
@@ -94,16 +100,18 @@ export function AdminPage() {
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
-  // Event form states
+  // Event / Holiday / Vacation form states
   const [evtTitleEn, setEvtTitleEn] = useState('');
   const [evtTitleGu, setEvtTitleGu] = useState('');
   const [evtDescEn, setEvtDescEn] = useState('');
   const [evtDescGu, setEvtDescGu] = useState('');
   const [evtDate, setEvtDate] = useState('2027-01-26');
+  const [evtEndDate, setEvtEndDate] = useState('');
+  const [evtSchoolStatus, setEvtSchoolStatus] = useState<SchoolDayStatus>('open');
   const [evtVenueEn, setEvtVenueEn] = useState("St. Xavier's High School Campus, Gamdi-Anand");
   const [evtVenueGu, setEvtVenueGu] = useState('સેન્ટ ઝેવિયર્સ હાઈસ્કૂલ સંકુલ, ગામડી-આણંદ');
   const [evtCategory, setEvtCategory] = useState<EventCategory>('annual_day');
-  const [evtStatus, setEvtStatus] = useState<PublicationStatus>('draft');
+  const [evtStatus, setEvtStatus] = useState<PublicationStatus>('published');
 
   // Notice form states
   const [notTitleEn, setNotTitleEn] = useState('');
@@ -173,6 +181,10 @@ export function AdminPage() {
   const [frmFile, setFrmFile] = useState<File | null>(null);
 
   // Settings form states
+  const [setPaletteId, setSetPaletteId] = useState<ThemePaletteId>(DEFAULT_PALETTE_ID);
+  const [setGoogleMapsUrl, setSetGoogleMapsUrl] = useState('https://maps.app.goo.gl/ftb2g1fe1dVoJQwp8');
+  const [setMapLat, setSetMapLat] = useState('22.5656624');
+  const [setMapLng, setSetMapLng] = useState('72.9688907');
   const [setPhone, setSetPhone] = useState('');
   const [setEmail, setSetEmail] = useState('');
   const [setHoursEn, setSetHoursEn] = useState('');
@@ -231,6 +243,13 @@ export function AdminPage() {
       if (!res.ok) return;
       const json = (await res.json()) as AdminBootstrapData;
       setAdminData(json);
+      const loadedPalette = isValidPaletteId(json.settings.themePaletteId)
+        ? json.settings.themePaletteId
+        : DEFAULT_PALETTE_ID;
+      setSetPaletteId(loadedPalette);
+      setSetGoogleMapsUrl(json.settings.coordinates?.googleMapsUrl || 'https://maps.app.goo.gl/ftb2g1fe1dVoJQwp8');
+      setSetMapLat(String(json.settings.coordinates?.lat ?? 22.5656624));
+      setSetMapLng(String(json.settings.coordinates?.lng ?? 72.9688907));
       setSetPhone(json.settings.contact.phone || '');
       setSetEmail(json.settings.contact.email || '');
       setSetHoursEn(json.settings.contact.officeHours?.en || '');
@@ -285,6 +304,12 @@ export function AdminPage() {
     void loadAdminBootstrap();
   }, [loadAdminBootstrap]);
 
+  useEffect(() => {
+    return () => {
+      setPreviewPalette(null);
+    };
+  }, [setPreviewPalette]);
+
   const showStatus = (type: 'ok' | 'err', text: string) => {
     setFeedback({ type, text });
   };
@@ -331,18 +356,21 @@ export function AdminPage() {
         description: { en: evtDescEn, gu: evtDescGu },
         venue: { en: evtVenueEn, gu: evtVenueGu },
         eventDate: evtDate,
+        endDate: evtEndDate || null,
+        schoolStatus: evtSchoolStatus,
         category: evtCategory,
         status: evtStatus,
         verificationStatus: 'verified',
       }),
     });
     const json = await res.json();
-    if (!res.ok) return showStatus('err', json.error || 'Could not save event.');
+    if (!res.ok) return showStatus('err', json.error || 'Could not save calendar record.');
     setEvtTitleEn('');
     setEvtTitleGu('');
     setEvtDescEn('');
     setEvtDescGu('');
-    showStatus('ok', 'Event saved.');
+    setEvtEndDate('');
+    showStatus('ok', 'Calendar event / holiday saved.');
     await syncAll();
   };
 
@@ -703,6 +731,12 @@ export function AdminPage() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        themePaletteId: setPaletteId,
+        coordinates: {
+          lat: Number(setMapLat),
+          lng: Number(setMapLng),
+          googleMapsUrl: setGoogleMapsUrl.trim(),
+        },
         contact: {
           phone: setPhone || null,
           email: setEmail || null,
@@ -719,7 +753,9 @@ export function AdminPage() {
     });
     const json = await res.json();
     if (!res.ok) return showStatus('err', json.error || 'Could not update settings.');
-    showStatus('ok', 'School settings, announcement bar, and welcome popup saved.');
+    applySitePalette(setPaletteId);
+    setPreviewPalette(null);
+    showStatus('ok', 'Website color palette, Google Maps location, announcement ticker, popup, and school settings saved.');
     await syncAll();
   };
 
@@ -997,59 +1033,169 @@ export function AdminPage() {
             </div>
           )}
 
-          {/* EVENTS MANAGER */}
+          {/* EVENTS, HOLIDAYS & VACATIONS MANAGER */}
           {activeTab === 'events' && (
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               <form
                 onSubmit={handleCreateEvent}
                 className="space-y-4 rounded-md border border-line bg-surface-elevated p-6 lg:col-span-5"
               >
-                <h2 className="font-serif text-lg font-semibold text-ink">
-                  {t('admin.addNew')} — {t('admin.tabs.events')}
-                </h2>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="date"
-                    required
-                    value={evtDate}
-                    onChange={(e) => setEvtDate(e.target.value)}
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                  <select
-                    value={evtCategory}
-                    onChange={(e) => setEvtCategory(e.target.value as EventCategory)}
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  >
-                    {['annual_day', 'sports_day', 'cultural', 'festivals', 'science_exhibition', 'book_fair', 'seminar', 'competition', 'school_trip', 'alumni', 'community', 'other'].map((c) => (
-                      <option key={c} value={c}>{t(`events.categories.${c}`)}</option>
-                    ))}
-                  </select>
+                <div>
+                  <h2 className="font-serif text-lg font-semibold text-ink">
+                    {t('admin.addNew')} — Events, Holidays &amp; Vacations
+                  </h2>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Add single-day school events, public holidays/leaves, or multi-day vacations (e.g. Diwali Vacation, Christmas Vacation) with School Open / Closed status.
+                  </p>
                 </div>
+
+                {/* Quick Schedule Presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEvtCategory('annual_day');
+                      setEvtSchoolStatus('open');
+                      setEvtEndDate('');
+                      setEvtVenueEn("St. Xavier's High School Campus, Gamdi-Anand");
+                      setEvtVenueGu('સેન્ટ ઝેવિયર્સ હાઈસ્કૂલ સંકુલ, ગામડી-આણંદ');
+                    }}
+                    className="rounded border border-line-strong bg-canvas px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface"
+                  >
+                    School Event (Open)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEvtCategory('holiday');
+                      setEvtSchoolStatus('closed');
+                      setEvtVenueEn("St. Xavier's High School, Gamdi-Anand (School Closed)");
+                      setEvtVenueGu('સેન્ટ ઝેવિયર્સ હાઈસ્કૂલ, ગામડી-આણંદ (શાળા બંધ)');
+                    }}
+                    className="rounded border border-rose-500/50 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-800 hover:bg-rose-500/20 dark:text-rose-200"
+                  >
+                    + Holiday / Leave (Closed)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEvtCategory('vacation');
+                      setEvtSchoolStatus('closed');
+                      setEvtVenueEn("St. Xavier's High School, Gamdi-Anand (School Closed)");
+                      setEvtVenueGu('સેન્ટ ઝેવિયર્સ હાઈસ્કૂલ, ગામડી-આણંદ (શાળા બંધ)');
+                    }}
+                    className="rounded border border-amber-500/50 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                  >
+                    + Multi-Day Vacation (Closed)
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-ink-subtle">
+                      Start Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={evtDate}
+                      onChange={(e) => setEvtDate(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-ink-subtle">
+                      End Date (for Vacations / Multi-day)
+                    </label>
+                    <input
+                      type="date"
+                      min={evtDate}
+                      value={evtEndDate}
+                      onChange={(e) => setEvtEndDate(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-ink-subtle">
+                      Category
+                    </label>
+                    <select
+                      value={evtCategory}
+                      onChange={(e) => {
+                        const nextCat = e.target.value as EventCategory;
+                        setEvtCategory(nextCat);
+                        if (nextCat === 'holiday' || nextCat === 'vacation') {
+                          setEvtSchoolStatus('closed');
+                        }
+                      }}
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    >
+                      {[
+                        'annual_day',
+                        'sports_day',
+                        'cultural',
+                        'festivals',
+                        'science_exhibition',
+                        'book_fair',
+                        'seminar',
+                        'competition',
+                        'school_trip',
+                        'alumni',
+                        'community',
+                        'holiday',
+                        'vacation',
+                        'other',
+                      ].map((c) => (
+                        <option key={c} value={c}>
+                          {t(`events.categories.${c}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-ink-subtle">
+                      School Status
+                    </label>
+                    <select
+                      value={evtSchoolStatus}
+                      onChange={(e) => setEvtSchoolStatus(e.target.value as SchoolDayStatus)}
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    >
+                      <option value="open">{t('calendar.status_open')}</option>
+                      <option value="closed">{t('calendar.status_closed')}</option>
+                      <option value="half_day">{t('calendar.status_half_day')}</option>
+                    </select>
+                  </div>
+                </div>
+
                 <input
                   type="text"
                   required
-                  placeholder={`${t('admin.englishFields')} — Title`}
+                  placeholder={`${t('admin.englishFields')} — Title (e.g. Diwali Vacation / Christmas Break)`}
                   value={evtTitleEn}
                   onChange={(e) => setEvtTitleEn(e.target.value)}
                   className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                 />
                 <input
                   type="text"
-                  placeholder={`${t('admin.gujaratiFields')} — શીર્ષક`}
+                  placeholder={`${t('admin.gujaratiFields')} — શીર્ષક (દા.ત. દિવાળી વેકેશન / ક્રિસમસ રજા)`}
                   value={evtTitleGu}
                   onChange={(e) => setEvtTitleGu(e.target.value)}
                   className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                 />
                 <textarea
                   rows={3}
-                  placeholder={`${t('admin.englishFields')} — Description`}
+                  placeholder={`${t('admin.englishFields')} — Description & reopening details`}
                   value={evtDescEn}
                   onChange={(e) => setEvtDescEn(e.target.value)}
                   className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                 />
                 <textarea
                   rows={3}
-                  placeholder={`${t('admin.gujaratiFields')} — વિગત`}
+                  placeholder={`${t('admin.gujaratiFields')} — વિગત અને શાળા પુનઃ શરૂ થવાની માહિતી`}
                   value={evtDescGu}
                   onChange={(e) => setEvtDescGu(e.target.value)}
                   className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
@@ -1057,14 +1203,14 @@ export function AdminPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <input
                     type="text"
-                    placeholder="Venue (EN)"
+                    placeholder="Venue / Note (EN)"
                     value={evtVenueEn}
                     onChange={(e) => setEvtVenueEn(e.target.value)}
                     className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                   />
                   <input
                     type="text"
-                    placeholder="સ્થળ (GU)"
+                    placeholder="સ્થળ / નોંધ (GU)"
                     value={evtVenueGu}
                     onChange={(e) => setEvtVenueGu(e.target.value)}
                     className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
@@ -1084,7 +1230,7 @@ export function AdminPage() {
                     type="button"
                     onClick={() =>
                       setPreviewModal({
-                        title: evtTitleEn || '(Untitled Event)',
+                        title: evtTitleEn || '(Untitled Calendar Entry)',
                         enBody: `${evtTitleEn}\n\n${evtDescEn}`,
                         guBody: `${evtTitleGu}\n\n${evtDescGu}`,
                       })
@@ -1105,57 +1251,87 @@ export function AdminPage() {
               </form>
 
               <div className="space-y-3 lg:col-span-7">
-                {adminData.events.map((evt) => (
-                  <div
-                    key={evt.id}
-                    className="flex flex-col justify-between gap-3 rounded-md border border-line bg-surface-elevated p-4 sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <p className="text-xs text-ink-subtle tabular-nums">
-                        {formatSchoolDate(evt.eventDate, language)} ·{' '}
-                        {t(`admin.statusLabels.${evt.status}`)}
-                      </p>
-                      <p className="mt-0.5 font-medium text-ink">
-                        {resolveBilingual(evt.title, language).text}
-                      </p>
+                {adminData.events.map((evt) => {
+                  const isClosed =
+                    evt.schoolStatus === 'closed' ||
+                    evt.category === 'holiday' ||
+                    evt.category === 'vacation';
+                  return (
+                    <div
+                      key={evt.id}
+                      className="flex flex-col justify-between gap-3 rounded-md border border-line bg-surface-elevated p-4 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-subtle tabular-nums">
+                          <span>
+                            {formatSchoolDate(evt.eventDate, language)}
+                            {evt.endDate && evt.endDate > evt.eventDate
+                              ? ` – ${formatSchoolDate(evt.endDate, language)}`
+                              : ''}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{t(`events.categories.${evt.category}`)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={
+                              isClosed
+                                ? 'font-semibold text-rose-700 dark:text-rose-300'
+                                : evt.schoolStatus === 'half_day'
+                                  ? 'font-semibold text-amber-700 dark:text-amber-300'
+                                  : ''
+                            }
+                          >
+                            {isClosed
+                              ? t('calendar.status_closed')
+                              : evt.schoolStatus === 'half_day'
+                                ? t('calendar.status_half_day')
+                                : t('calendar.status_open')}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{t(`admin.statusLabels.${evt.status}`)}</span>
+                        </p>
+                        <p className="mt-0.5 font-medium text-ink">
+                          {resolveBilingual(evt.title, language).text}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canPublish && evt.status !== 'published' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleUpdateEventStatus(evt.id, 'published')}
+                            className="rounded border border-accent px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft"
+                          >
+                            {t('admin.publish')}
+                          </button>
+                        )}
+                        {canPublish && evt.status === 'published' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleUpdateEventStatus(evt.id, 'draft')}
+                            className="rounded border border-line-strong px-2.5 py-1.5 text-xs text-ink-muted hover:text-ink"
+                          >
+                            {t('admin.unpublish')}
+                          </button>
+                        )}
+                        {canPublish && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmDelete({
+                                title: evt.title.en,
+                                endpoint: `/api/admin/events/${evt.id}`,
+                              })
+                            }
+                            aria-label={t('admin.delete')}
+                            className="rounded border border-line p-1.5 text-ink-muted hover:text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {canPublish && evt.status !== 'published' && (
-                        <button
-                          type="button"
-                          onClick={() => void handleUpdateEventStatus(evt.id, 'published')}
-                          className="rounded border border-accent px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft"
-                        >
-                          {t('admin.publish')}
-                        </button>
-                      )}
-                      {canPublish && evt.status === 'published' && (
-                        <button
-                          type="button"
-                          onClick={() => void handleUpdateEventStatus(evt.id, 'draft')}
-                          className="rounded border border-line-strong px-2.5 py-1.5 text-xs text-ink-muted hover:text-ink"
-                        >
-                          {t('admin.unpublish')}
-                        </button>
-                      )}
-                      {canPublish && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setConfirmDelete({
-                              title: evt.title.en,
-                              endpoint: `/api/admin/events/${evt.id}`,
-                            })
-                          }
-                          aria-label={t('admin.delete')}
-                          className="rounded border border-line p-1.5 text-ink-muted hover:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -2105,9 +2281,90 @@ export function AdminPage() {
             </div>
           )}
 
-          {/* SCHOOL SETTINGS: NEWS TICKER + WELCOME POPUP + CONTACT & LEADERSHIP */}
+          {/* SCHOOL SETTINGS: WEBSITE COLOR PALETTE + NEWS TICKER + WELCOME POPUP + CONTACT & MAPS */}
           {activeTab === 'settings' && canPublish && (
             <form onSubmit={handleSaveSettings} className="max-w-4xl space-y-8">
+              {/* 0. Website Color Palette & Theme Options (12 Themes) */}
+              <section className="space-y-5 rounded-md border border-line bg-surface-elevated p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-accent">
+                      <Palette className="h-5 w-5" aria-hidden="true" />
+                      <h2 className="font-serif text-xl font-semibold text-ink">
+                        Website Color Palette &amp; Theme (12 Themes)
+                      </h2>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Choose a school color theme anytime (for example, to match school uniform or branding updates). Clicking any palette previews it live immediately — click Save below to apply it for all visitors.
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs text-ink-subtle tabular-nums">
+                    {SCHOOL_PALETTES.length} themes · Light &amp; Dark ready
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {SCHOOL_PALETTES.map((palette) => {
+                    const isSelected = setPaletteId === palette.id;
+                    return (
+                      <button
+                        key={palette.id}
+                        type="button"
+                        onClick={() => {
+                          setSetPaletteId(palette.id);
+                          setPreviewPalette(palette.id);
+                        }}
+                        aria-pressed={isSelected}
+                        className={`flex flex-col justify-between rounded-md border p-3.5 text-left transition-colors ${
+                          isSelected
+                            ? 'border-accent bg-accent-soft ring-2 ring-accent/40'
+                            : 'border-line bg-canvas hover:border-line-strong'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="h-5 w-5 rounded-full border border-black/15"
+                                style={{ backgroundColor: palette.swatches.accent }}
+                                title="Primary accent"
+                              />
+                              <span
+                                className="h-5 w-5 rounded-full border border-black/15"
+                                style={{ backgroundColor: palette.swatches.heritage }}
+                                title="Heritage accent"
+                              />
+                              <span
+                                className="h-5 w-5 rounded-full border border-black/15"
+                                style={{ backgroundColor: palette.swatches.surface }}
+                                title="Surface"
+                              />
+                              <span
+                                className="h-5 w-5 rounded-full border border-black/15"
+                                style={{ backgroundColor: palette.swatches.darkAccent }}
+                                title="Dark mode accent"
+                              />
+                            </div>
+                            {isSelected && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent">
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Selected</span>
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2.5 text-sm font-semibold text-ink">
+                            {resolveBilingual(palette.name, language).text}
+                          </p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                            {resolveBilingual(palette.description, language).text}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
               {/* 1. Home Page Colorful News Scrolling Ticker Bar */}
               <section className="space-y-5 rounded-md border border-line bg-surface-elevated p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
@@ -2590,6 +2847,49 @@ export function AdminPage() {
                     placeholder="કાર્યાલય સમય (GU)"
                     className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                   />
+                </div>
+
+                {/* Google Maps Campus Location Settings */}
+                <div className="space-y-3 border-t border-line pt-5">
+                  <h3 className="text-sm font-semibold text-ink">
+                    Campus Google Maps Location
+                  </h3>
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Google Maps Share / Directions URL
+                    </label>
+                    <input
+                      type="url"
+                      value={setGoogleMapsUrl}
+                      onChange={(e) => setSetGoogleMapsUrl(e.target.value)}
+                      placeholder="https://maps.app.goo.gl/ftb2g1fe1dVoJQwp8"
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-ink-subtle">
+                        Latitude
+                      </label>
+                      <input
+                        type="text"
+                        value={setMapLat}
+                        onChange={(e) => setSetMapLat(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 font-mono text-sm text-ink"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-ink-subtle">
+                        Longitude
+                      </label>
+                      <input
+                        type="text"
+                        value={setMapLng}
+                        onChange={(e) => setSetMapLng(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 font-mono text-sm text-ink"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-3 border-t border-line pt-5">

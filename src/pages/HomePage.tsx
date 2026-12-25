@@ -564,9 +564,13 @@ export function HomePage() {
             <div className="overflow-hidden rounded-md border border-line bg-surface-elevated lg:col-span-7">
               <iframe
                 title={t('home.locationHeading')}
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${settings.coordinates.lng - 0.008}%2C${settings.coordinates.lat - 0.005}%2C${settings.coordinates.lng + 0.008}%2C${settings.coordinates.lat + 0.005}&layer=mapnik&marker=${settings.coordinates.lat}%2C${settings.coordinates.lng}`}
+                src={`https://maps.google.com/maps?hl=${language === 'gu' ? 'gu' : 'en'}&q=${encodeURIComponent(
+                  "St. Xavier's High School, HX89+7H6, St Xaviers Rd, Gamdi, Anand, Gujarat 388001",
+                )}&ll=${settings.coordinates.lat},${settings.coordinates.lng}&z=17&output=embed`}
                 loading="lazy"
-                className="h-72 w-full border-0"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="h-80 w-full border-0"
               />
             </div>
           </div>
