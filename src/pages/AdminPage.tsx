@@ -1,37 +1,47 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Check,
+  ExternalLink,
   Eye,
+  FileText,
   LogOut,
+  Minus,
   Plus,
   ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AnnouncementTicker } from '../components/AnnouncementTicker';
+import { WelcomePopupModal } from '../components/WelcomePopupModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { resolvePublicAssetUrl } from '../lib/assets';
 import { formatSchoolDate, resolveBilingual } from '../lib/bilingual';
 import { parseYouTubeInput } from '../lib/youtube';
 import {
   AdminRole,
   AdminUserPublic,
+  AnnouncementTickerConfig,
   AuditLogEntry,
   BoardGrade,
   BoardResultRecord,
   BoardStream,
   ContactSubmission,
   EventCategory,
+  FormCategory,
   MediaAsset,
   NoticeCategory,
   NoticeRecord,
   PhotoAlbum,
   PublicationStatus,
   SchoolEvent,
+  SchoolFormRecord,
   SchoolSettings,
   StaffProfile,
   VideoRecord,
+  WelcomePopupConfig,
 } from '../types/content';
 
 type AdminTab =
@@ -41,6 +51,7 @@ type AdminTab =
   | 'gallery'
   | 'videos'
   | 'results'
+  | 'forms'
   | 'staff'
   | 'settings'
   | 'users'
@@ -53,6 +64,7 @@ interface AdminBootstrapData {
   media: MediaAsset[];
   videos: VideoRecord[];
   results: BoardResultRecord[];
+  forms: SchoolFormRecord[];
   staff: StaffProfile[];
   notices: NoticeRecord[];
   auditLogs: AuditLogEntry[];
@@ -149,6 +161,17 @@ export function AdminPage() {
   const [stfBioEn, setStfBioEn] = useState('');
   const [stfBioGu, setStfBioGu] = useState('');
 
+  // Downloadable Forms states
+  const [frmTitleEn, setFrmTitleEn] = useState('');
+  const [frmTitleGu, setFrmTitleGu] = useState('');
+  const [frmDescEn, setFrmDescEn] = useState('');
+  const [frmDescGu, setFrmDescGu] = useState('');
+  const [frmCategory, setFrmCategory] = useState<FormCategory>('scholarship');
+  const [frmYear, setFrmYear] = useState('2026-27');
+  const [frmCode, setFrmCode] = useState('SXHS-FRM-2026');
+  const [frmUrl, setFrmUrl] = useState('');
+  const [frmFile, setFrmFile] = useState<File | null>(null);
+
   // Settings form states
   const [setPhone, setSetPhone] = useState('');
   const [setEmail, setSetEmail] = useState('');
@@ -159,6 +182,35 @@ export function AdminPage() {
   const [setLeaderMsgGu, setSetLeaderMsgGu] = useState('');
   const [setLeaderAuthorEn, setSetLeaderAuthorEn] = useState('');
   const [setLeaderAuthorGu, setSetLeaderAuthorGu] = useState('');
+
+  // Announcement Ticker states
+  const [tickerEnabled, setTickerEnabled] = useState(true);
+  const [tickerLabelEn, setTickerLabelEn] = useState('Announcement');
+  const [tickerLabelGu, setTickerLabelGu] = useState('મહત્વપૂર્ણ જાહેરાત');
+  const [tickerMsgEn, setTickerMsgEn] = useState('');
+  const [tickerMsgGu, setTickerMsgGu] = useState('');
+  const [tickerBgColor, setTickerBgColor] = useState('#b45309');
+  const [tickerTextColor, setTickerTextColor] = useState('#ffffff');
+  const [tickerFontSize, setTickerFontSize] = useState(15);
+  const [tickerSpeed, setTickerSpeed] = useState(26);
+  const [tickerLinkUrl, setTickerLinkUrl] = useState('/forms');
+
+  // Welcome Popup states
+  const [popupEnabled, setPopupEnabled] = useState(true);
+  const [popupContentType, setPopupContentType] = useState<'image' | 'document'>('image');
+  const [popupTitleEn, setPopupTitleEn] = useState('');
+  const [popupTitleGu, setPopupTitleGu] = useState('');
+  const [popupDescEn, setPopupDescEn] = useState('');
+  const [popupDescGu, setPopupDescGu] = useState('');
+  const [popupImageUrl, setPopupImageUrl] = useState('');
+  const [popupDocUrl, setPopupDocUrl] = useState('');
+  const [popupDocLabelEn, setPopupDocLabelEn] = useState('');
+  const [popupDocLabelGu, setPopupDocLabelGu] = useState('');
+  const [popupDocType, setPopupDocType] = useState<'pdf' | 'word' | 'other'>('pdf');
+  const [popupCtaLabelEn, setPopupCtaLabelEn] = useState('');
+  const [popupCtaLabelGu, setPopupCtaLabelGu] = useState('');
+  const [popupCtaUrl, setPopupCtaUrl] = useState('/forms');
+  const [popupPreviewOpen, setPopupPreviewOpen] = useState(false);
 
   // New user form (Super Admin only)
   const [newUserEmail, setNewUserEmail] = useState('');
@@ -188,6 +240,39 @@ export function AdminPage() {
       setSetLeaderMsgGu(json.settings.about.leadershipMessage.gu);
       setSetLeaderAuthorEn(json.settings.about.leadershipAuthor.en);
       setSetLeaderAuthorGu(json.settings.about.leadershipAuthor.gu);
+
+      if (json.settings.announcementTicker) {
+        const tk = json.settings.announcementTicker;
+        setTickerEnabled(Boolean(tk.enabled));
+        setTickerLabelEn(tk.label?.en || '');
+        setTickerLabelGu(tk.label?.gu || '');
+        setTickerMsgEn(tk.message?.en || '');
+        setTickerMsgGu(tk.message?.gu || '');
+        setTickerBgColor(tk.backgroundColor || '#b45309');
+        setTickerTextColor(tk.textColor || '#ffffff');
+        setTickerFontSize(tk.fontSizePx || 15);
+        setTickerSpeed(tk.speedSeconds || 26);
+        setTickerLinkUrl(tk.linkUrl || '');
+      }
+
+      if (json.settings.welcomePopup) {
+        const wp = json.settings.welcomePopup;
+        setPopupEnabled(Boolean(wp.enabled));
+        setPopupContentType(wp.contentType === 'document' ? 'document' : 'image');
+        setPopupTitleEn(wp.title?.en || '');
+        setPopupTitleGu(wp.title?.gu || '');
+        setPopupDescEn(wp.description?.en || '');
+        setPopupDescGu(wp.description?.gu || '');
+        setPopupImageUrl(wp.imageUrl || '');
+        setPopupDocUrl(wp.documentUrl || '');
+        setPopupDocLabelEn(wp.documentLabel?.en || '');
+        setPopupDocLabelGu(wp.documentLabel?.gu || '');
+        setPopupDocType(wp.documentType || 'pdf');
+        setPopupCtaLabelEn(wp.ctaLabel?.en || '');
+        setPopupCtaLabelGu(wp.ctaLabel?.gu || '');
+        setPopupCtaUrl(wp.ctaUrl || '');
+      }
+
       if (json.albums.length > 0 && !uploadAlbumId) {
         setUploadAlbumId(json.albums[0].id);
       }
@@ -495,6 +580,123 @@ export function AdminPage() {
     await syncAll();
   };
 
+  const handleCreateForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!frmFile && !frmUrl.trim()) {
+      return showStatus('err', 'Please upload a PDF/Word file or paste a document link.');
+    }
+
+    const submitPayload = async (fileBase64?: string, fileName?: string) => {
+      const res = await authFetch('/api/admin/forms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: { en: frmTitleEn, gu: frmTitleGu },
+          description: { en: frmDescEn, gu: frmDescGu },
+          category: frmCategory,
+          academicYear: frmYear,
+          formCode: frmCode,
+          fileUrl: frmUrl.trim() || undefined,
+          fileBase64,
+          fileName,
+          status: session.user?.role === 'editor' ? 'pending_approval' : 'published',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) return showStatus('err', json.error || 'Could not save form.');
+      setFrmTitleEn('');
+      setFrmTitleGu('');
+      setFrmDescEn('');
+      setFrmDescGu('');
+      setFrmUrl('');
+      setFrmFile(null);
+      showStatus('ok', 'Downloadable form saved and added to the Forms directory.');
+      await syncAll();
+    };
+
+    if (frmFile) {
+      if (frmFile.size > 10 * 1024 * 1024) {
+        return showStatus('err', 'Form file exceeds the 10 MB limit.');
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+        void submitPayload(dataUrl, frmFile.name);
+      };
+      reader.readAsDataURL(frmFile);
+    } else {
+      await submitPayload();
+    }
+  };
+
+  const handleToggleFormStatus = async (id: string, status: PublicationStatus) => {
+    const res = await authFetch(`/api/admin/forms/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) return showStatus('err', 'Could not update form status.');
+    showStatus('ok', `Form status updated to ${status}.`);
+    await syncAll();
+  };
+
+  const handlePopupAssetUpload = async (file: File, kind: 'image' | 'document') => {
+    const maxBytes = kind === 'image' ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      return showStatus('err', `File exceeds the ${kind === 'image' ? '5 MB' : '10 MB'} limit.`);
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataBase64 = typeof reader.result === 'string' ? reader.result : '';
+      const res = await authFetch('/api/admin/popup/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          dataBase64,
+          fileName: file.name,
+          mimeType: file.type,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) return showStatus('err', json.error || 'Upload failed.');
+      if (kind === 'image') {
+        setPopupImageUrl(json.url);
+        showStatus('ok', 'Popup banner image uploaded. Click Save to publish.');
+      } else {
+        setPopupDocUrl(json.url);
+        setPopupDocType(json.fileType === 'word' ? 'word' : 'pdf');
+        if (!popupDocLabelEn) setPopupDocLabelEn(file.name);
+        showStatus('ok', 'Popup document uploaded. Click Save to publish.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const draftTickerConfig: AnnouncementTickerConfig = {
+    enabled: tickerEnabled,
+    label: { en: tickerLabelEn, gu: tickerLabelGu },
+    message: { en: tickerMsgEn, gu: tickerMsgGu },
+    backgroundColor: tickerBgColor,
+    textColor: tickerTextColor,
+    fontSizePx: tickerFontSize,
+    speedSeconds: tickerSpeed,
+    linkUrl: tickerLinkUrl.trim() || null,
+  };
+
+  const draftPopupConfig: WelcomePopupConfig = {
+    enabled: popupEnabled,
+    contentType: popupContentType,
+    title: { en: popupTitleEn, gu: popupTitleGu },
+    description: { en: popupDescEn, gu: popupDescGu },
+    imageUrl: popupImageUrl.trim() || null,
+    documentUrl: popupDocUrl.trim() || null,
+    documentLabel: { en: popupDocLabelEn, gu: popupDocLabelGu },
+    documentType: popupDocType,
+    ctaLabel: { en: popupCtaLabelEn, gu: popupCtaLabelGu },
+    ctaUrl: popupCtaUrl.trim() || null,
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await authFetch('/api/admin/settings', {
@@ -511,11 +713,13 @@ export function AdminPage() {
           leadershipMessage: { en: setLeaderMsgEn, gu: setLeaderMsgGu },
           leadershipAuthor: { en: setLeaderAuthorEn, gu: setLeaderAuthorGu },
         },
+        announcementTicker: draftTickerConfig,
+        welcomePopup: draftPopupConfig,
       }),
     });
     const json = await res.json();
     if (!res.ok) return showStatus('err', json.error || 'Could not update settings.');
-    showStatus('ok', 'School settings saved.');
+    showStatus('ok', 'School settings, announcement bar, and welcome popup saved.');
     await syncAll();
   };
 
@@ -649,6 +853,7 @@ export function AdminPage() {
     { id: 'gallery', label: t('admin.tabs.gallery'), visible: true },
     { id: 'videos', label: t('admin.tabs.videos'), visible: true },
     { id: 'results', label: t('admin.tabs.results'), visible: true },
+    { id: 'forms', label: t('admin.tabs.forms'), visible: true },
     { id: 'staff', label: t('admin.tabs.staff'), visible: true },
     { id: 'settings', label: t('admin.tabs.settings'), visible: canPublish },
     { id: 'users', label: t('admin.tabs.users'), visible: true },
@@ -1583,6 +1788,182 @@ export function AdminPage() {
             </div>
           )}
 
+          {/* DOWNLOADABLE FORMS MANAGER (PDF & WORD) */}
+          {activeTab === 'forms' && (
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              <form
+                onSubmit={handleCreateForm}
+                className="space-y-4 rounded-md border border-line bg-surface-elevated p-6 lg:col-span-5"
+              >
+                <h2 className="font-serif text-lg font-semibold text-ink">
+                  {t('admin.addNew')} — {t('admin.tabs.forms')}
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Form Code (e.g. SXHS-SCH-2026)"
+                    value={frmCode}
+                    onChange={(e) => setFrmCode(e.target.value)}
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 font-mono text-sm text-ink"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Academic Year (2026-27)"
+                    value={frmYear}
+                    onChange={(e) => setFrmYear(e.target.value)}
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 font-mono text-sm text-ink"
+                  />
+                </div>
+                <select
+                  value={frmCategory}
+                  onChange={(e) => setFrmCategory(e.target.value as FormCategory)}
+                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                >
+                  {(
+                    [
+                      'scholarship',
+                      'admission',
+                      'competition',
+                      'certificate',
+                      'examination',
+                      'sports',
+                      'alumni',
+                      'general',
+                    ] as FormCategory[]
+                  ).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {t(`forms.categories.${cat}`)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Form Title (EN) — e.g. Scholarship Application Form 2026"
+                  value={frmTitleEn}
+                  onChange={(e) => setFrmTitleEn(e.target.value)}
+                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                />
+                <input
+                  type="text"
+                  placeholder="ફોર્મનું નામ (GU)"
+                  value={frmTitleGu}
+                  onChange={(e) => setFrmTitleGu(e.target.value)}
+                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Short description / eligibility instructions (EN)"
+                  value={frmDescEn}
+                  onChange={(e) => setFrmDescEn(e.target.value)}
+                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="ટૂંકી વિગત (GU)"
+                  value={frmDescGu}
+                  onChange={(e) => setFrmDescGu(e.target.value)}
+                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                />
+
+                <div className="space-y-2 rounded-md border border-line bg-canvas p-3.5">
+                  <label className="block text-xs font-semibold text-ink">
+                    Upload PDF or Word File (.pdf, .doc, .docx — up to 10 MB)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    onChange={(e) => setFrmFile(e.target.files?.[0] || null)}
+                    className="w-full text-xs text-ink-muted"
+                  />
+                  <p className="text-[11px] text-ink-subtle">Or link an existing PDF / Word document URL:</p>
+                  <input
+                    type="text"
+                    placeholder="https://... or /assets/forms/..."
+                    value={frmUrl}
+                    onChange={(e) => setFrmUrl(e.target.value)}
+                    className="w-full rounded-md border border-line-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
+                >
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  <span>Upload &amp; Save Form</span>
+                </button>
+              </form>
+
+              <div className="space-y-3 lg:col-span-7">
+                {(adminData.forms || []).map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex flex-col justify-between gap-3 rounded-md border border-line bg-surface-elevated p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs tabular-nums text-ink-subtle">
+                        {f.formCode} · {f.academicYear} · {t(`forms.categories.${f.category}`)} ·{' '}
+                        {f.fileType.toUpperCase()} · {t(`admin.statusLabels.${f.status}`)}
+                      </p>
+                      <p className="mt-0.5 font-medium text-ink">
+                        {resolveBilingual(f.title, language).text}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-ink-muted">{f.fileName}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <a
+                        href={resolvePublicAssetUrl(f.fileUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-red-600/30 bg-red-600/10 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-700 hover:text-white dark:text-red-300"
+                      >
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Open</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                      {canPublish && f.status !== 'published' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleFormStatus(f.id, 'published')}
+                          className="rounded border border-accent px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft"
+                        >
+                          {t('admin.publish')}
+                        </button>
+                      )}
+                      {canPublish && f.status === 'published' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleFormStatus(f.id, 'draft')}
+                          className="rounded border border-line-strong px-2.5 py-1.5 text-xs text-ink-muted hover:text-ink"
+                        >
+                          {t('admin.unpublish')}
+                        </button>
+                      )}
+                      {canPublish && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmDelete({
+                              title: `${f.formCode} — ${f.title.en}`,
+                              endpoint: `/api/admin/forms/${f.id}`,
+                            })
+                          }
+                          aria-label={t('admin.delete')}
+                          className="rounded border border-line p-1.5 text-ink-muted hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* STAFF DIRECTORY MANAGER */}
           {activeTab === 'staff' && (
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -1724,105 +2105,543 @@ export function AdminPage() {
             </div>
           )}
 
-          {/* SCHOOL SETTINGS */}
+          {/* SCHOOL SETTINGS: NEWS TICKER + WELCOME POPUP + CONTACT & LEADERSHIP */}
           {activeTab === 'settings' && canPublish && (
-            <form
-              onSubmit={handleSaveSettings}
-              className="max-w-3xl space-y-6 rounded-md border border-line bg-surface-elevated p-6"
-            >
-              <h2 className="font-serif text-xl font-semibold text-ink">
-                Official Contact Details & Leadership Welcome Message
-              </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <form onSubmit={handleSaveSettings} className="max-w-4xl space-y-8">
+              {/* 1. Home Page Colorful News Scrolling Ticker Bar */}
+              <section className="space-y-5 rounded-md border border-line bg-surface-elevated p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-semibold text-ink">
+                      Home Page Announcement Ticker Bar
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Configure a colorful scrolling announcement bar on the home page (e.g. Admissions Open, Exam Schedule, Holiday Notice).
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-3 py-2 text-sm font-medium text-ink">
+                    <input
+                      type="checkbox"
+                      checked={tickerEnabled}
+                      onChange={(e) => setTickerEnabled(e.target.checked)}
+                    />
+                    <span>Show on Home Page</span>
+                  </label>
+                </div>
+
+                {/* Live Ticker Preview */}
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                    Live Preview
+                  </p>
+                  <AnnouncementTicker overrideConfig={draftTickerConfig} previewMode />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Badge Label (EN)
+                    </label>
+                    <input
+                      type="text"
+                      value={tickerLabelEn}
+                      onChange={(e) => setTickerLabelEn(e.target.value)}
+                      placeholder="Admissions Open"
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      બેજ શીર્ષક (GU)
+                    </label>
+                    <input
+                      type="text"
+                      value={tickerLabelGu}
+                      onChange={(e) => setTickerLabelGu(e.target.value)}
+                      placeholder="પ્રવેશ શરૂ"
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Scrolling Announcement Message (EN)
+                    </label>
+                    <input
+                      type="text"
+                      value={tickerMsgEn}
+                      onChange={(e) => setTickerMsgEn(e.target.value)}
+                      placeholder="Admissions Open for Academic Year 2026–27..."
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      સ્ક્રોલિંગ જાહેરાત સંદેશ (GU)
+                    </label>
+                    <input
+                      type="text"
+                      value={tickerMsgGu}
+                      onChange={(e) => setTickerMsgGu(e.target.value)}
+                      placeholder="શૈક્ષણિક વર્ષ ૨૦૨૬–૨૭ માટે પ્રવેશ પ્રક્રિયા શરૂ..."
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+
+                {/* Color & Typography Controls */}
+                <div className="grid grid-cols-1 gap-5 rounded-md border border-line bg-canvas p-4 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Background Color
+                    </label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={tickerBgColor}
+                        onChange={(e) => setTickerBgColor(e.target.value)}
+                        aria-label="Ticker background color"
+                        className="h-9 w-11 cursor-pointer rounded border border-line bg-transparent p-0.5"
+                      />
+                      <input
+                        type="text"
+                        value={tickerBgColor}
+                        onChange={(e) => setTickerBgColor(e.target.value)}
+                        className="w-24 rounded border border-line-strong bg-surface-elevated px-2 py-1 font-mono text-xs text-ink"
+                      />
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {[
+                        '#b45309',
+                        '#b91c1c',
+                        '#1d4ed8',
+                        '#047857',
+                        '#7e22ce',
+                        '#0f766e',
+                        '#be185d',
+                        '#1e293b',
+                      ].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setTickerBgColor(hex)}
+                          aria-label={`Set background ${hex}`}
+                          style={{ backgroundColor: hex }}
+                          className={`h-6 w-6 rounded-full border-2 ${
+                            tickerBgColor.toLowerCase() === hex
+                              ? 'border-ink scale-110'
+                              : 'border-white/50'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Font Color
+                    </label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={tickerTextColor}
+                        onChange={(e) => setTickerTextColor(e.target.value)}
+                        aria-label="Ticker font color"
+                        className="h-9 w-11 cursor-pointer rounded border border-line bg-transparent p-0.5"
+                      />
+                      <input
+                        type="text"
+                        value={tickerTextColor}
+                        onChange={(e) => setTickerTextColor(e.target.value)}
+                        className="w-24 rounded border border-line-strong bg-surface-elevated px-2 py-1 font-mono text-xs text-ink"
+                      />
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {['#ffffff', '#fef08a', '#f8fafc', '#111827', '#1e3a8a'].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setTickerTextColor(hex)}
+                          aria-label={`Set font color ${hex}`}
+                          style={{ backgroundColor: hex }}
+                          className={`h-6 w-6 rounded-full border ${
+                            tickerTextColor.toLowerCase() === hex
+                              ? 'border-accent ring-2 ring-accent'
+                              : 'border-line-strong'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Font Size &amp; Scroll Speed
+                    </label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setTickerFontSize((s) => Math.max(12, s - 1))}
+                        aria-label="Decrease font size"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded border border-line-strong bg-surface-elevated text-ink hover:bg-surface"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-[54px] text-center font-mono text-sm font-semibold tabular-nums text-ink">
+                        {tickerFontSize}px
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTickerFontSize((s) => Math.min(24, s + 1))}
+                        aria-label="Increase font size"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded border border-line-strong bg-surface-elevated text-ink hover:bg-surface"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <span className="text-[11px] text-ink-subtle">Speed:</span>
+                      <select
+                        value={tickerSpeed}
+                        onChange={(e) => setTickerSpeed(Number(e.target.value))}
+                        className="rounded border border-line-strong bg-surface-elevated px-2 py-1 text-xs text-ink"
+                      >
+                        <option value={16}>Fast (16s)</option>
+                        <option value={26}>Normal (26s)</option>
+                        <option value={40}>Slow (40s)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-medium text-ink-subtle">
-                    Official School Office Telephone
+                    Optional Click Link (e.g. /forms, /notices, /contact, or https://...)
                   </label>
                   <input
                     type="text"
-                    value={setPhone}
-                    onChange={(e) => setSetPhone(e.target.value)}
-                    placeholder="+91 2692 ..."
+                    value={tickerLinkUrl}
+                    onChange={(e) => setTickerLinkUrl(e.target.value)}
+                    placeholder="/forms"
                     className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-ink-subtle">
-                    Official School Email
-                  </label>
-                  <input
-                    type="email"
-                    value={setEmail}
-                    onChange={(e) => setSetEmail(e.target.value)}
-                    placeholder="office@school-domain.org"
-                    className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <input
-                  type="text"
-                  value={setHoursEn}
-                  onChange={(e) => setSetHoursEn(e.target.value)}
-                  placeholder="Office Hours (EN)"
-                  className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                />
-                <input
-                  type="text"
-                  value={setHoursGu}
-                  onChange={(e) => setSetHoursGu(e.target.value)}
-                  placeholder="કાર્યાલય સમય (GU)"
-                  className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                />
-              </div>
+              </section>
 
-              <div className="space-y-3 border-t border-line pt-5">
-                <label className="flex items-center gap-2 text-sm font-medium text-ink">
-                  <input
-                    type="checkbox"
-                    checked={setLeaderApproved}
-                    onChange={(e) => setSetLeaderApproved(e.target.checked)}
-                  />
-                  <span>Publish approved Leadership Welcome Message on Homepage</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={setLeaderMsgEn}
-                  onChange={(e) => setSetLeaderMsgEn(e.target.value)}
-                  placeholder="Welcome Message (EN)"
-                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                />
-                <textarea
-                  rows={3}
-                  value={setLeaderMsgGu}
-                  onChange={(e) => setSetLeaderMsgGu(e.target.value)}
-                  placeholder="સ્વાગત સંદેશ (GU)"
-                  className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                />
+              {/* 2. Configurable Welcome Modal Pop-Up Box */}
+              <section className="space-y-5 rounded-md border border-line bg-surface-elevated p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-semibold text-ink">
+                      Welcome Modal Pop-Up Box
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Shown automatically when visitors open the website. Default mode displays an Image banner; can also be switched to a PDF or Word document notice.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPopupPreviewOpen(true)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                      <span>Preview Popup</span>
+                    </button>
+                    <label className="inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-3 py-2 text-sm font-medium text-ink">
+                      <input
+                        type="checkbox"
+                        checked={popupEnabled}
+                        onChange={(e) => setPopupEnabled(e.target.checked)}
+                      />
+                      <span>Enable Popup</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Mode selector: Image (Default) vs Document Link (PDF/Word) */}
+                <div className="flex flex-wrap gap-3">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-ink">
+                    <input
+                      type="radio"
+                      name="popupContentType"
+                      checked={popupContentType === 'image'}
+                      onChange={() => setPopupContentType('image')}
+                    />
+                    <span>Image Banner (Default)</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-ink">
+                    <input
+                      type="radio"
+                      name="popupContentType"
+                      checked={popupContentType === 'document'}
+                      onChange={() => setPopupContentType('document')}
+                    />
+                    <span>Document Link (PDF / Word)</span>
+                  </label>
+                </div>
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <input
                     type="text"
-                    value={setLeaderAuthorEn}
-                    onChange={(e) => setSetLeaderAuthorEn(e.target.value)}
-                    placeholder="Author & Title (EN)"
+                    value={popupTitleEn}
+                    onChange={(e) => setPopupTitleEn(e.target.value)}
+                    placeholder="Popup Heading (EN)"
                     className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                   />
                   <input
                     type="text"
-                    value={setLeaderAuthorGu}
-                    onChange={(e) => setSetLeaderAuthorGu(e.target.value)}
-                    placeholder="લેખક અને હોદ્દો (GU)"
+                    value={popupTitleGu}
+                    onChange={(e) => setPopupTitleGu(e.target.value)}
+                    placeholder="પોપ-અપ શીર્ષક (GU)"
                     className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
                   />
                 </div>
-              </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <textarea
+                    rows={2}
+                    value={popupDescEn}
+                    onChange={(e) => setPopupDescEn(e.target.value)}
+                    placeholder="Popup Message (EN)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                  />
+                  <textarea
+                    rows={2}
+                    value={popupDescGu}
+                    onChange={(e) => setPopupDescGu(e.target.value)}
+                    placeholder="પોપ-અપ સંદેશ (GU)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                  />
+                </div>
 
-              <button
-                type="submit"
-                className="inline-flex min-h-[42px] items-center rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
-              >
-                {t('admin.save')}
-              </button>
+                {/* Image Banner Configuration */}
+                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
+                  <p className="text-xs font-semibold text-ink">Banner Image (Image Mode)</p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={popupImageUrl}
+                      onChange={(e) => setPopupImageUrl(e.target.value)}
+                      placeholder="/assets/school-media/annual-2026-highlight.jpg"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) setPopupImageUrl(e.target.value);
+                      }}
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    >
+                      <option value="">Or pick from Gallery Photos...</option>
+                      {adminData.media
+                        .filter((m) => m.publicUrl)
+                        .slice(0, 20)
+                        .map((m) => (
+                          <option key={m.id} value={m.publicUrl || ''}>
+                            {m.caption.en.slice(0, 55)}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-ink-subtle">
+                      Or upload a custom banner photo (JPEG/PNG/WebP):
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handlePopupAssetUpload(file, 'image');
+                      }}
+                      className="mt-1 text-xs text-ink-muted"
+                    />
+                  </div>
+                </div>
+
+                {/* Document Attachment Configuration (PDF / Word) */}
+                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
+                  <p className="text-xs font-semibold text-ink">
+                    Attached Document Link (PDF or Word — opens in new window)
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={popupDocUrl}
+                      onChange={(e) => setPopupDocUrl(e.target.value)}
+                      placeholder="/assets/forms/admission-inquiry-2026-27.pdf"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink sm:col-span-2"
+                    />
+                    <select
+                      value={popupDocType}
+                      onChange={(e) =>
+                        setPopupDocType(e.target.value as 'pdf' | 'word' | 'other')
+                      }
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    >
+                      <option value="pdf">PDF Document</option>
+                      <option value="word">Word (.doc / .docx)</option>
+                      <option value="other">Other Document</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={popupDocLabelEn}
+                      onChange={(e) => setPopupDocLabelEn(e.target.value)}
+                      placeholder="Document Label (EN)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                    <input
+                      type="text"
+                      value={popupDocLabelGu}
+                      onChange={(e) => setPopupDocLabelGu(e.target.value)}
+                      placeholder="દસ્તાવેજનું નામ (GU)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-ink-subtle">
+                      Or upload a PDF / Word file directly:
+                    </label>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handlePopupAssetUpload(file, 'document');
+                      }}
+                      className="mt-1 text-xs text-ink-muted"
+                    />
+                  </div>
+                </div>
+
+                {/* Optional CTA Button */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <input
+                    type="text"
+                    value={popupCtaLabelEn}
+                    onChange={(e) => setPopupCtaLabelEn(e.target.value)}
+                    placeholder="Button Text (EN)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-xs text-ink"
+                  />
+                  <input
+                    type="text"
+                    value={popupCtaLabelGu}
+                    onChange={(e) => setPopupCtaLabelGu(e.target.value)}
+                    placeholder="બટન ટેક્સ્ટ (GU)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-xs text-ink"
+                  />
+                  <input
+                    type="text"
+                    value={popupCtaUrl}
+                    onChange={(e) => setPopupCtaUrl(e.target.value)}
+                    placeholder="Button Link (e.g. /forms)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-xs text-ink"
+                  />
+                </div>
+              </section>
+
+              {/* 3. Official Contact Details & Leadership Welcome Message */}
+              <section className="space-y-6 rounded-md border border-line bg-surface-elevated p-6">
+                <h2 className="font-serif text-xl font-semibold text-ink">
+                  Official Contact Details &amp; Leadership Welcome Message
+                </h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Official School Office Telephone
+                    </label>
+                    <input
+                      type="text"
+                      value={setPhone}
+                      onChange={(e) => setSetPhone(e.target.value)}
+                      placeholder="+91 2692 ..."
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Official School Email
+                    </label>
+                    <input
+                      type="email"
+                      value={setEmail}
+                      onChange={(e) => setSetEmail(e.target.value)}
+                      placeholder="office@school-domain.org"
+                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={setHoursEn}
+                    onChange={(e) => setSetHoursEn(e.target.value)}
+                    placeholder="Office Hours (EN)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                  />
+                  <input
+                    type="text"
+                    value={setHoursGu}
+                    onChange={(e) => setSetHoursGu(e.target.value)}
+                    placeholder="કાર્યાલય સમય (GU)"
+                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                  />
+                </div>
+
+                <div className="space-y-3 border-t border-line pt-5">
+                  <label className="flex items-center gap-2 text-sm font-medium text-ink">
+                    <input
+                      type="checkbox"
+                      checked={setLeaderApproved}
+                      onChange={(e) => setSetLeaderApproved(e.target.checked)}
+                    />
+                    <span>Publish approved Leadership Welcome Message on Homepage</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={setLeaderMsgEn}
+                    onChange={(e) => setSetLeaderMsgEn(e.target.value)}
+                    placeholder="Welcome Message (EN)"
+                    className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                  />
+                  <textarea
+                    rows={3}
+                    value={setLeaderMsgGu}
+                    onChange={(e) => setSetLeaderMsgGu(e.target.value)}
+                    placeholder="સ્વાગત સંદેશ (GU)"
+                    className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                  />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={setLeaderAuthorEn}
+                      onChange={(e) => setSetLeaderAuthorEn(e.target.value)}
+                      placeholder="Author & Title (EN)"
+                      className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                    <input
+                      type="text"
+                      value={setLeaderAuthorGu}
+                      onChange={(e) => setSetLeaderAuthorGu(e.target.value)}
+                      placeholder="લેખક અને હોદ્દો (GU)"
+                      className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[44px] items-center rounded-md bg-accent px-6 py-2.5 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
+                >
+                  {t('admin.save')}
+                </button>
+              </div>
             </form>
           )}
 
@@ -2033,6 +2852,14 @@ export function AdminPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Live Welcome Popup Preview Modal inside Admin */}
+      {popupPreviewOpen && (
+        <WelcomePopupModal
+          overrideConfig={draftPopupConfig}
+          forceOpen
+          onCloseOverride={() => setPopupPreviewOpen(false)}
+        />
       )}
     </div>
   );

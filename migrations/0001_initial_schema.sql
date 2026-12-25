@@ -232,3 +232,27 @@ CREATE TABLE IF NOT EXISTS board_results (
 );
 
 CREATE INDEX IF NOT EXISTS idx_board_results_year_grade ON board_results (academic_year DESC, grade, status);
+
+CREATE TABLE IF NOT EXISTS school_forms (
+  id TEXT PRIMARY KEY,
+  title_en TEXT NOT NULL,
+  title_gu TEXT NOT NULL DEFAULT '',
+  description_en TEXT NOT NULL DEFAULT '',
+  description_gu TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL,
+  academic_year TEXT NOT NULL,
+  form_code TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  file_url TEXT NOT NULL,
+  file_type TEXT NOT NULL CHECK (file_type IN ('pdf', 'word', 'other')),
+  file_size_bytes INTEGER NOT NULL DEFAULT 0,
+  storage_driver TEXT NOT NULL CHECK (storage_driver IN ('static', 'local', 'external', 'r2')),
+  storage_key TEXT,
+  status TEXT NOT NULL CHECK (status IN ('draft', 'pending_approval', 'published', 'archived')),
+  updated_date TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_school_forms_category_year ON school_forms (category, academic_year DESC, status);
+

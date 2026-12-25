@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, Calendar, ExternalLink, MapPin, Play, Youtube } from 'lucide-react';
+import { ArrowRight, Award, Calendar, ExternalLink, FileText, MapPin, Play, Youtube } from 'lucide-react';
+import { AnnouncementTicker } from '../components/AnnouncementTicker';
 import { DraftCrest } from '../components/DraftCrest';
 import { MediaFrame } from '../components/MediaFrame';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -11,7 +12,7 @@ import { parseYouTubeInput } from '../lib/youtube';
 export function HomePage() {
   const { language, t } = useLanguage();
   const { data } = useSiteData();
-  const { settings, events, albums, media, videos, staff, notices, results } = data;
+  const { settings, events, albums, media, videos, staff, notices, results, forms } = data;
 
   const schoolNameEn = settings.name.en;
   const schoolNameGu = settings.name.gu;
@@ -43,6 +44,9 @@ export function HomePage() {
 
   return (
     <div>
+      {/* Admin-configurable colorful news-style scrolling bar */}
+      <AnnouncementTicker />
+
       {/* Hero Section: Editorial 2-column balanced split */}
       <section className="border-b border-line bg-canvas">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -399,6 +403,30 @@ export function HomePage() {
                   className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
                 >
                   <span>{t('results.pageTitle')}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-md border border-line bg-surface-elevated p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif text-xl font-semibold text-ink">
+                  {t('nav.forms')}
+                </h2>
+                <FileText className="h-5 w-5 text-accent" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                {t('forms.pageSubtitle')}
+              </p>
+              <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
+                <span className="font-mono text-xs tabular-nums text-ink-subtle">
+                  {forms.length} {t('forms.entriesLabel')}
+                </span>
+                <Link
+                  to="/forms"
+                  className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
+                >
+                  <span>{t('forms.pageTitle')}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>

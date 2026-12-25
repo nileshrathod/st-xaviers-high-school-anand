@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Link2, X } from 'lucide-react';
+import { ArrowLeft, Link2, Maximize2, Search, X } from 'lucide-react';
+import { FullscreenImageViewer } from '../components/FullscreenImageViewer';
 import { MediaFrame } from '../components/MediaFrame';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
@@ -8,7 +9,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { resolveBilingual } from '../lib/bilingual';
 import { NotFoundPage } from './NotFoundPage';
 
-const PHOTOS_BATCH = 9;
+const PHOTOS_BATCH = 12;
 
 export function AlbumDetailPage() {
   const { albumId } = useParams<{ albumId: string }>();
@@ -16,14 +17,20 @@ export function AlbumDetailPage() {
   const { data } = useSiteData();
 
   const album = data.albums.find((a) => a.id === albumId || a.slug === albumId);
-  const albumPhotos = album ? data.media.filter((m) => m.albumId === album.id) : [];
+  const albumPhotos = useMemo(
+    () => (album ? data.media.filter((m) => m.albumId === album.id) : []),
+    [album, data.media],
+  );
 
+  const [photoSearch, setPhotoSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(PHOTOS_BATCH);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
 
   const titleText = album ? resolveBilingual(album.title, language).text : t('notFound.title');
-  const descText = album ? resolveBilingual(album.description, language).text : t('notFound.description');
+  const descText = album
+    ? resolveBilingual(album.description, language).text
+    : t('notFound.description');
 
   useDocumentMeta({
     title: titleText,
@@ -31,30 +38,29 @@ export function AlbumDetailPage() {
     language,
   });
 
-  useEffect(() => {
-    if (lightboxIdx === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLightboxIdx(null);
-      } else if (e.key === 'ArrowRight') {
-        setLightboxIdx((prev) => (prev === null ? null : (prev + 1) % albumPhotos.length));
-      } else if (e.key === 'ArrowLeft') {
-        setLightboxIdx((prev) =>
-          prev === null ? null : (prev - 1 + albumPhotos.length) % albumPhotos.length,
-        );
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxIdx, albumPhotos.length]);
+  const filteredPhotos = useMemo(() => {
+    const q = photoSearch.trim().toLowerCase();
+    if (!q) return albumPhotos;
+    return albumPhotos.filter((photo) => {
+      const hay = [
+        photo.caption.en,
+        photo.caption.gu,
+        photo.altText.en,
+        photo.altText.gu,
+        photo.sourceAttribution,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [albumPhotos, photoSearch]);
 
   if (!album) {
     return <NotFoundPage />;
   }
 
   const relatedEvent = album.eventId ? data.events.find((e) => e.id === album.eventId) : null;
-  const visiblePhotos = albumPhotos.slice(0, visibleCount);
-  const activePhoto = lightboxIdx !== null ? albumPhotos[lightboxIdx] : null;
+  const visiblePhotos = filteredPhotos.slice(0, visibleCount);
 
   const copyShareUrl = async () => {
     try {
@@ -79,8 +85,9 @@ export function AlbumDetailPage() {
       <header className="mt-6 flex flex-col justify-between gap-4 border-b border-line pb-8 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs text-ink-subtle tabular-nums">
-            {album.academicYear} · {album.calendarYear} · {t(`events.categories.${album.category}`)}{' '}
-            · {t('gallery.photosCount', { count: albumPhotos.length })}
+            {album.academicYear} · {album.calendarYear} ·{' '}
+            {t(`events.categories.${album.category}`)} ·{' '}
+            {t('gallery.photosCount', { count: albumPhotos.length })}
           </p>
           <h1 className="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
             {titleText}
@@ -89,22 +96,71 @@ export function AlbumDetailPage() {
           {relatedEvent && (
             <p className="mt-3 text-sm text-ink-muted">
               {t('videos.relatedEvent')}:{' '}
-              <Link to={`/events/${relatedEvent.id}`} className="font-medium text-accent hover:underline">
+              <Link
+                to={`/events/${relatedEvent.id}`}
+                className="font-medium text-accent hover:underline"
+              >
                 {resolveBilingual(relatedEvent.title, language).text}
               </Link>
             </p>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={copyShareUrl}
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start rounded-md border border-line-strong bg-surface-elevated px-4 py-2 text-sm font-medium text-ink hover:bg-surface sm:self-auto"
-        >
-          <Link2 className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span>{copied ? t('gallery.linkCopied') : t('gallery.shareAlbum')}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {filteredPhotos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(0)}
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-hover"
+            >
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              <span>{t('gallery.viewFullscreen')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={copyShareUrl}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-md border border-line-strong bg-surface-elevated px-4 py-2 text-sm font-medium text-ink hover:bg-surface"
+          >
+            <Link2 className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>{copied ? t('gallery.linkCopied') : t('gallery.shareAlbum')}</span>
+          </button>
+        </div>
       </header>
+
+      {/* Instant Photo Filter + Full-Screen Tip */}
+      {albumPhotos.length > 0 && (
+        <div className="mt-6 flex flex-col justify-between gap-3 rounded-md border border-line bg-surface-elevated p-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1 sm:max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={photoSearch}
+              onChange={(e) => {
+                setPhotoSearch(e.target.value);
+                setVisibleCount(PHOTOS_BATCH);
+              }}
+              placeholder={t('gallery.searchPlaceholder')}
+              aria-label={t('gallery.searchPlaceholder')}
+              className="min-h-[40px] w-full rounded-md border border-line-strong bg-canvas py-1.5 pr-9 pl-9 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
+            />
+            {photoSearch && (
+              <button
+                type="button"
+                onClick={() => setPhotoSearch('')}
+                aria-label={t('gallery.clearFilters')}
+                className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-subtle hover:bg-surface hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-ink-subtle">{t('gallery.clickToFullscreen')}</p>
+        </div>
+      )}
 
       {visiblePhotos.length === 0 ? (
         <div className="mt-10 rounded-md border border-line bg-surface-elevated p-10 text-center text-sm text-ink-muted">
@@ -115,28 +171,41 @@ export function AlbumDetailPage() {
           {visiblePhotos.map((photo, idx) => (
             <figure
               key={photo.id}
-              className="flex flex-col overflow-hidden rounded-md border border-line bg-surface-elevated"
+              className="group flex flex-col overflow-hidden rounded-md border border-line bg-surface-elevated"
             >
               <button
                 type="button"
                 onClick={() => setLightboxIdx(idx)}
-                className="block w-full text-left focus-visible:outline-accent"
-                aria-label={resolveBilingual(photo.altText, language).text}
+                className="relative block w-full text-left focus-visible:outline-accent"
+                aria-label={`${resolveBilingual(photo.altText, language).text} — ${t('gallery.viewFullscreen')}`}
               >
                 <MediaFrame media={photo} aspectClass="aspect-video" showStorageKey />
+                <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1.5 text-xs font-medium text-white opacity-90 shadow-sm backdrop-blur-xs transition-opacity group-hover:opacity-100">
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('gallery.viewFullscreen')}</span>
+                </span>
               </button>
               <figcaption className="flex flex-1 flex-col justify-between p-4 text-xs text-ink-muted">
                 <p className="leading-relaxed">{resolveBilingual(photo.caption, language).text}</p>
-                <p className="mt-2 font-mono text-[11px] text-ink-subtle">
-                  {t('gallery.storageTarget')}: {photo.optimizedKey}
-                </p>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+                  <span className="truncate text-[11px] text-ink-subtle">
+                    {photo.sourceAttribution}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx(idx)}
+                    className="shrink-0 font-medium text-accent hover:underline"
+                  >
+                    {t('gallery.viewFullscreen')}
+                  </button>
+                </div>
               </figcaption>
             </figure>
           ))}
         </div>
       )}
 
-      {visibleCount < albumPhotos.length && (
+      {visibleCount < filteredPhotos.length && (
         <div className="mt-10 text-center">
           <button
             type="button"
@@ -148,80 +217,13 @@ export function AlbumDetailPage() {
         </div>
       )}
 
-      {/* Accessible Full-Screen Lightbox */}
-      {activePhoto && lightboxIdx !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={resolveBilingual(activePhoto.altText, language).text}
-          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 text-white sm:p-6"
-        >
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 pb-4">
-            <span className="font-mono text-xs tabular-nums text-stone-300">
-              {lightboxIdx + 1} / {albumPhotos.length}
-            </span>
-            <div className="flex items-center gap-2">
-              {album.allowOriginalDownload && activePhoto.storageDriver !== 'placeholder' && (
-                <a
-                  href={`/api/media/${activePhoto.id}?variant=original`}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('gallery.downloadOriginal')}</span>
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => setLightboxIdx(null)}
-                aria-label={t('gallery.lightboxClose')}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-white hover:bg-white/10"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className="relative mx-auto flex w-full max-w-5xl flex-1 items-center justify-center">
-            {albumPhotos.length > 1 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setLightboxIdx((lightboxIdx - 1 + albumPhotos.length) % albumPhotos.length)
-                }
-                aria-label={t('gallery.lightboxPrev')}
-                className="absolute left-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-md bg-black/60 text-white hover:bg-black/80"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
-
-            <div className="w-full max-w-3xl">
-              <MediaFrame media={activePhoto} aspectClass="aspect-video" className="rounded-md" />
-            </div>
-
-            {albumPhotos.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setLightboxIdx((lightboxIdx + 1) % albumPhotos.length)}
-                aria-label={t('gallery.lightboxNext')}
-                className="absolute right-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-md bg-black/60 text-white hover:bg-black/80"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="mx-auto mt-4 w-full max-w-3xl text-center">
-            <p className="text-sm text-stone-100">
-              {resolveBilingual(activePhoto.caption, language).text}
-            </p>
-            <p className="mt-1 text-xs text-stone-400">
-              {activePhoto.sourceAttribution}
-              {!album.allowOriginalDownload ? ` · ${t('gallery.downloadRestricted')}` : ''}
-            </p>
-          </div>
-        </div>
-      )}
+      <FullscreenImageViewer
+        photos={filteredPhotos}
+        activeIndex={lightboxIdx}
+        onIndexChange={setLightboxIdx}
+        allowOriginalDownload={album.allowOriginalDownload}
+        albumTitle={titleText}
+      />
     </div>
   );
 }

@@ -25,6 +25,71 @@ const ALLOWED_MIME_EXTENSIONS: Record<string, string> = {
 };
 
 export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_DOCUMENT_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const DOCUMENT_MIME_MAP: Record<string, { ext: string; fileType: 'pdf' | 'word' }> = {
+  'application/pdf': { ext: 'pdf', fileType: 'pdf' },
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
+    ext: 'docx',
+    fileType: 'word',
+  },
+  'application/msword': { ext: 'doc', fileType: 'word' },
+};
+
+/**
+ * Validates PDF and Microsoft Word (.docx / .doc) buffers via magic bytes.
+ */
+export function validateDocumentBuffer(
+  buffer: Buffer,
+  fileName: string,
+): { valid: boolean; mimeType?: string; ext?: string; fileType?: 'pdf' | 'word'; error?: string } {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return { valid: false, error: 'Empty document payload.' };
+  }
+  if (buffer.length > MAX_DOCUMENT_UPLOAD_BYTES) {
+    return { valid: false, error: 'Document exceeds the 10 MB upload limit.' };
+  }
+
+  const lowerName = (fileName || '').toLowerCase();
+
+  // PDF magic bytes: %PDF-
+  const isPdf = buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  // DOCX (ZIP container) magic bytes: PK\x03\x04
+  const isZipDocx =
+    buffer.length >= 4 &&
+    buffer[0] === 0x50 &&
+    buffer[1] === 0x4b &&
+    buffer[2] === 0x03 &&
+    buffer[3] === 0x04 &&
+    (lowerName.endsWith('.docx') || !lowerName);
+  // Legacy Word DOC (OLE2 Compound File) magic bytes: D0 CF 11 E0
+  const isLegacyDoc =
+    buffer.length >= 4 &&
+    buffer[0] === 0xd0 &&
+    buffer[1] === 0xcf &&
+    buffer[2] === 0x11 &&
+    buffer[3] === 0xe0;
+
+  if (isPdf) {
+    return { valid: true, mimeType: 'application/pdf', ext: 'pdf', fileType: 'pdf' };
+  }
+  if (isZipDocx) {
+    return {
+      valid: true,
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ext: 'docx',
+      fileType: 'word',
+    };
+  }
+  if (isLegacyDoc) {
+    return { valid: true, mimeType: 'application/msword', ext: 'doc', fileType: 'word' };
+  }
+
+  return {
+    valid: false,
+    error: 'Unsupported document format. Please upload a valid PDF (.pdf) or Word (.doc / .docx) file.',
+  };
+}
 
 /**
  * Validates file buffer using magic bytes rather than trusting client-provided extension/MIME.
@@ -222,6 +287,52 @@ export class LocalDevStorageAdapter implements MediaStorageAdapter {
   }
 
   async deleteImage(key: string): Promise<void> {
+    try {
+      const filePath = this.resolveSafePath(key);
+      await fs.promises.unlink(filePath);
+    } catch {
+      // ignore missing file during cleanup
+    }
+  }
+
+  async saveDocument(params: {
+    prefix: string;
+    buffer: Buffer;
+    mimeType: string;
+  }): Promise<{ storageKey: string; sizeBytes: number }> {
+    const meta = DOCUMENT_MIME_MAP[params.mimeType] || { ext: 'pdf', fileType: 'pdf' };
+    const docUuid = crypto.randomUUID();
+    const cleanPrefix = params.prefix.replace(/^\/+|\/+$/g, '') || 'school-forms';
+    const storageKey = `${cleanPrefix}/${docUuid}.${meta.ext}`;
+    const fullPath = this.resolveSafePath(storageKey);
+
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    await fs.promises.writeFile(fullPath, params.buffer);
+
+    return {
+      storageKey,
+      sizeBytes: params.buffer.length,
+    };
+  }
+
+  async readDocument(key: string): Promise<{ buffer: Buffer; mimeType: string } | null> {
+    try {
+      const filePath = this.resolveSafePath(key);
+      const buffer = await fs.promises.readFile(filePath);
+      const ext = path.extname(filePath).toLowerCase();
+      const mimeType =
+        ext === '.docx'
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : ext === '.doc'
+            ? 'application/msword'
+            : 'application/pdf';
+      return { buffer, mimeType };
+    } catch {
+      return null;
+    }
+  }
+
+  async deleteDocument(key: string): Promise<void> {
     try {
       const filePath = this.resolveSafePath(key);
       await fs.promises.unlink(filePath);

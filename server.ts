@@ -12,6 +12,7 @@ import {
   BoardResultRecord,
   BoardStream,
   EventCategory,
+  FormCategory,
   MediaAsset,
   NoticeCategory,
   NoticeRecord,
@@ -19,6 +20,7 @@ import {
   PublicationStatus,
   PublicSitePayload,
   SchoolEvent,
+  SchoolFormRecord,
   StaffProfile,
   VerificationStatus,
   VideoRecord,
@@ -36,7 +38,9 @@ import {
 import {
   buildSchoolMediaPrefix,
   LocalDevStorageAdapter,
+  MAX_DOCUMENT_UPLOAD_BYTES,
   MAX_IMAGE_UPLOAD_BYTES,
+  validateDocumentBuffer,
   validateImageBuffer,
 } from './server/storageAdapter';
 import { LOCAL_UPLOAD_DIR, schoolStore, StoredAdminUser } from './server/store';
@@ -120,6 +124,22 @@ function sanitizeOptionalUrl(val: unknown): string | null {
   }
 }
 
+function sanitizeSafeAssetOrRouteUrl(val: unknown): string | null {
+  if (typeof val !== 'string' || !val.trim()) return null;
+  const trimmed = val.trim().slice(0, 600);
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('..') && !trimmed.includes('\0')) {
+    return trimmed;
+  }
+  return sanitizeOptionalUrl(trimmed);
+}
+
+function sanitizeHexColor(val: unknown, fallback: string): string {
+  if (typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim())) {
+    return val.trim().toLowerCase();
+  }
+  return fallback;
+}
+
 function slugify(input: string): string {
   const base = input
     .toLowerCase()
@@ -154,6 +174,17 @@ const VALID_NOTICE_CATEGORIES: NoticeCategory[] = [
   'deadline',
 ];
 
+const VALID_FORM_CATEGORIES: FormCategory[] = [
+  'scholarship',
+  'admission',
+  'competition',
+  'certificate',
+  'examination',
+  'sports',
+  'alumni',
+  'general',
+];
+
 const VALID_STATUSES: PublicationStatus[] = ['draft', 'pending_approval', 'published', 'archived'];
 const VALID_VERIFICATION: VerificationStatus[] = [
   'verified',
@@ -182,7 +213,7 @@ async function startServer() {
     next();
   });
 
-  app.use(express.json({ limit: '8mb' }));
+  app.use(express.json({ limit: '16mb' }));
 
   // -------------------------------------------------------------------------
   // PUBLIC API
@@ -233,10 +264,65 @@ async function startServer() {
       results: (db.results || [])
         .filter((r) => r.status === 'published')
         .sort((a, b) => b.academicYear.localeCompare(a.academicYear) || a.grade.localeCompare(b.grade)),
+      forms: (db.forms || [])
+        .filter((f) => f.status === 'published')
+        .map((f) => ({
+          ...f,
+          fileUrl: f.storageDriver === 'local' ? `/api/documents/${f.id}` : f.fileUrl,
+        }))
+        .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate)),
     };
 
     res.setHeader('Cache-Control', 'no-cache');
     res.json(payload);
+  });
+
+  // Serve uploaded local PDF / Word documents (school forms or popup attachments) safely
+  app.get('/api/documents/:id', async (req: AuthenticatedRequest, res) => {
+    const docId = sanitizeText(req.params.id, 120);
+    const formRecord = (schoolStore.db.forms || []).find((f) => f.id === docId);
+
+    if (formRecord) {
+      const token = extractBearerToken(req);
+      const session = verifySessionToken(token);
+      if (formRecord.status !== 'published' && !session) {
+        return res.status(403).json({ error: 'Unpublished form is restricted to authorized administrators.' });
+      }
+      if (!formRecord.storageKey) {
+        return res.status(404).json({ error: 'Document file not found.' });
+      }
+      const file = await storage.readDocument(formRecord.storageKey);
+      if (!file) {
+        return res.status(404).json({ error: 'Document binary unavailable.' });
+      }
+      const safeName = (formRecord.fileName || `${formRecord.id}.pdf`).replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.send(file.buffer);
+    }
+
+    // Also allow serving popup-uploaded documents stored under school-popup/<id>.<ext>
+    if (/^pop-[a-zA-Z0-9-]+\.(pdf|docx|doc)$/.test(docId)) {
+      const file = await storage.readDocument(`school-popup/${docId}`);
+      if (file) {
+        res.setHeader('Content-Type', file.mimeType);
+        res.setHeader('Content-Disposition', `inline; filename="${docId}"`);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.send(file.buffer);
+      }
+    }
+
+    if (/^popimg-[a-zA-Z0-9-]+\.(jpg|png|webp)$/.test(docId)) {
+      const img = await storage.readImage(`school-popup/optimized/${docId}`);
+      if (img) {
+        res.setHeader('Content-Type', img.mimeType);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.send(img.buffer);
+      }
+    }
+
+    return res.status(404).json({ error: 'Document not found.' });
   });
 
   // Serve media assets with strict safeguarding and unpublished-media access control
@@ -480,6 +566,10 @@ async function startServer() {
       staff: db.staff,
       notices: db.notices,
       results: db.results || [],
+      forms: (db.forms || []).map((f) => ({
+        ...f,
+        fileUrl: f.storageDriver === 'local' ? `/api/documents/${f.id}` : f.fileUrl,
+      })),
       auditLogs: db.auditLogs.slice(0, 100),
       contactSubmissions: session.role === 'editor' ? [] : db.contactSubmissions,
       users: session.role === 'super_admin' ? db.users.map(toPublicUser) : [],
@@ -1206,6 +1296,245 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // --- Downloadable School Forms CRUD (PDF & Word) ---
+  app.post(
+    '/api/admin/forms',
+    requireAuth(),
+    rateLimit('forms-upload', 25, 15 * 60 * 1000),
+    async (req: AuthenticatedRequest, res) => {
+      const session = req.adminSession!;
+      const title = sanitizeBilingual(req.body?.title, 200);
+      const description = sanitizeBilingual(req.body?.description, 1200);
+      const category: FormCategory = VALID_FORM_CATEGORIES.includes(req.body?.category)
+        ? (req.body.category as FormCategory)
+        : 'general';
+      const academicYear = sanitizeText(req.body?.academicYear, 20) || '2026-27';
+      const formCode = sanitizeText(req.body?.formCode, 40) || `SXHS-FRM-${Date.now().toString().slice(-4)}`;
+      const fileBase64 = typeof req.body?.fileBase64 === 'string' ? req.body.fileBase64 : '';
+      const rawFileName = sanitizeText(req.body?.fileName, 160);
+      const externalUrl = sanitizeSafeAssetOrRouteUrl(req.body?.fileUrl);
+
+      if (!title.en) {
+        return res.status(400).json({ error: 'English form title is required.' });
+      }
+      if (!fileBase64 && !externalUrl) {
+        return res.status(400).json({ error: 'Please upload a PDF/Word file or provide a valid document URL.' });
+      }
+
+      const id = `frm-${crypto.randomUUID().slice(0, 8)}`;
+      const now = new Date().toISOString();
+      const today = now.slice(0, 10);
+      const status = resolveRequestedStatus(req.body?.status, session.role, false);
+
+      let storageDriver: 'static' | 'local' | 'external' | 'r2' = 'external';
+      let storageKey: string | null = null;
+      let fileUrl = externalUrl || '';
+      let fileType: 'pdf' | 'word' | 'other' = 'pdf';
+      let fileSizeBytes = 0;
+      let fileName = rawFileName || `${slugify(title.en)}.pdf`;
+
+      if (fileBase64) {
+        const rawB64 = fileBase64.includes(',') ? fileBase64.split(',')[1] : fileBase64;
+        const estimatedBytes = Math.floor((rawB64.length * 3) / 4);
+        if (estimatedBytes > MAX_DOCUMENT_UPLOAD_BYTES) {
+          return res.status(413).json({ error: 'Document exceeds the 10 MB upload limit.' });
+        }
+        const buffer = Buffer.from(rawB64, 'base64');
+        const check = validateDocumentBuffer(buffer, rawFileName);
+        if (!check.valid || !check.mimeType || !check.fileType) {
+          return res.status(400).json({ error: check.error || 'Invalid document file.' });
+        }
+
+        const saved = await storage.saveDocument({
+          prefix: 'school-forms',
+          buffer,
+          mimeType: check.mimeType,
+        });
+        storageDriver = 'local';
+        storageKey = saved.storageKey;
+        fileUrl = `/api/documents/${id}`;
+        fileType = check.fileType;
+        fileSizeBytes = saved.sizeBytes;
+        fileName = rawFileName || `${slugify(title.en)}.${check.ext || 'pdf'}`;
+      } else if (externalUrl) {
+        const lower = externalUrl.toLowerCase();
+        if (lower.endsWith('.doc') || lower.endsWith('.docx')) fileType = 'word';
+        else if (lower.endsWith('.pdf')) fileType = 'pdf';
+        else fileType = req.body?.fileType === 'word' ? 'word' : 'pdf';
+        storageDriver = externalUrl.startsWith('/assets/') ? 'static' : 'external';
+        fileName = rawFileName || externalUrl.split('/').pop() || `${slugify(title.en)}.pdf`;
+      }
+
+      const record: SchoolFormRecord = {
+        id,
+        title,
+        description,
+        category,
+        academicYear,
+        formCode,
+        fileName,
+        fileUrl,
+        fileType,
+        fileSizeBytes,
+        storageDriver,
+        storageKey,
+        status,
+        updatedDate: today,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      if (!Array.isArray(schoolStore.db.forms)) {
+        schoolStore.db.forms = [];
+      }
+      schoolStore.db.forms.unshift(record);
+      schoolStore.appendAudit({
+        actorEmail: session.email,
+        actorRole: session.role,
+        action: 'CREATE_FORM',
+        entityType: 'form',
+        entityId: record.id,
+        summary: `Added downloadable form "${record.title.en}" (${record.formCode})`,
+      });
+
+      res.status(201).json(record);
+    },
+  );
+
+  app.put('/api/admin/forms/:id', requireAuth(['super_admin', 'content_admin']), (req: AuthenticatedRequest, res) => {
+    const session = req.adminSession!;
+    const idx = (schoolStore.db.forms || []).findIndex((f) => f.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Form record not found.' });
+
+    const existing = schoolStore.db.forms[idx];
+    const nextStatus =
+      req.body?.status !== undefined
+        ? resolveRequestedStatus(req.body.status, session.role, false)
+        : existing.status;
+
+    const updated: SchoolFormRecord = {
+      ...existing,
+      title: req.body?.title ? sanitizeBilingual(req.body.title, 200) : existing.title,
+      description: req.body?.description ? sanitizeBilingual(req.body.description, 1200) : existing.description,
+      category: VALID_FORM_CATEGORIES.includes(req.body?.category) ? req.body.category : existing.category,
+      academicYear: req.body?.academicYear ? sanitizeText(req.body.academicYear, 20) : existing.academicYear,
+      formCode: req.body?.formCode ? sanitizeText(req.body.formCode, 40) : existing.formCode,
+      status: nextStatus,
+      updatedDate: new Date().toISOString().slice(0, 10),
+      updatedAt: new Date().toISOString(),
+    };
+
+    schoolStore.db.forms[idx] = updated;
+    schoolStore.appendAudit({
+      actorEmail: session.email,
+      actorRole: session.role,
+      action: 'UPDATE_FORM',
+      entityType: 'form',
+      entityId: updated.id,
+      summary: `Updated form "${updated.title.en}" (${updated.status})`,
+    });
+    res.json(updated);
+  });
+
+  app.delete('/api/admin/forms/:id', requireAuth(['super_admin', 'content_admin']), async (req: AuthenticatedRequest, res) => {
+    const session = req.adminSession!;
+    const idx = (schoolStore.db.forms || []).findIndex((f) => f.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Form record not found.' });
+    const [removed] = schoolStore.db.forms.splice(idx, 1);
+    if (removed.storageDriver === 'local' && removed.storageKey) {
+      await storage.deleteDocument(removed.storageKey);
+    }
+    schoolStore.appendAudit({
+      actorEmail: session.email,
+      actorRole: session.role,
+      action: 'DELETE_FORM',
+      entityType: 'form',
+      entityId: removed.id,
+      summary: `Deleted form "${removed.title.en}" (${removed.formCode})`,
+    });
+    res.json({ ok: true });
+  });
+
+  // Upload image or PDF/Word document specifically for the Welcome Popup modal
+  app.post(
+    '/api/admin/popup/upload',
+    requireAuth(['super_admin', 'content_admin']),
+    rateLimit('popup-upload', 20, 15 * 60 * 1000),
+    async (req: AuthenticatedRequest, res) => {
+      const session = req.adminSession!;
+      const kind = req.body?.kind === 'document' ? 'document' : 'image';
+      const dataBase64 = typeof req.body?.dataBase64 === 'string' ? req.body.dataBase64 : '';
+      const fileName = sanitizeText(req.body?.fileName, 160);
+      const declaredMime = sanitizeText(req.body?.mimeType, 80).toLowerCase();
+
+      if (!dataBase64) {
+        return res.status(400).json({ error: 'File payload is required.' });
+      }
+      const rawB64 = dataBase64.includes(',') ? dataBase64.split(',')[1] : dataBase64;
+      const buffer = Buffer.from(rawB64, 'base64');
+
+      if (kind === 'image') {
+        const check = validateImageBuffer(buffer, declaredMime);
+        if (!check.valid || !check.mimeType) {
+          return res.status(400).json({ error: check.error || 'Invalid popup image.' });
+        }
+        const saved = await storage.saveImage({
+          prefix: 'school-popup',
+          buffer,
+          mimeType: check.mimeType,
+        });
+        // Copy/rename key or serve via dedicated /api/media route? Let's serve via /api/documents/popimg-...
+        const ext = check.mimeType === 'image/png' ? 'png' : check.mimeType === 'image/webp' ? 'webp' : 'jpg';
+        const imgId = `popimg-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        const readBack = await storage.readImage(saved.optimizedKey);
+        if (!readBack) {
+          return res.status(500).json({ error: 'Could not read saved popup image.' });
+        }
+        await storage.deleteImage(saved.originalKey);
+        await storage.deleteImage(saved.optimizedKey);
+        // Save under school-popup/optimized/<imgId>
+        const targetPath = path.resolve(LOCAL_UPLOAD_DIR, 'school-popup', 'optimized', imgId);
+        const fsMod = await import('fs');
+        fsMod.mkdirSync(path.dirname(targetPath), { recursive: true });
+        await fsMod.promises.writeFile(targetPath, readBack.buffer);
+
+        schoolStore.appendAudit({
+          actorEmail: session.email,
+          actorRole: session.role,
+          action: 'UPLOAD_POPUP_IMAGE',
+          entityType: 'settings',
+          entityId: imgId,
+          summary: `Uploaded welcome popup banner image (${imgId})`,
+        });
+        return res.status(201).json({ url: `/api/documents/${imgId}`, fileType: 'image', fileName });
+      }
+
+      const check = validateDocumentBuffer(buffer, fileName);
+      if (!check.valid || !check.mimeType || !check.fileType || !check.ext) {
+        return res.status(400).json({ error: check.error || 'Invalid PDF or Word file.' });
+      }
+      const docId = `pop-${crypto.randomUUID().slice(0, 8)}.${check.ext}`;
+      const targetPath = path.resolve(LOCAL_UPLOAD_DIR, 'school-popup', docId);
+      const fsMod = await import('fs');
+      fsMod.mkdirSync(path.dirname(targetPath), { recursive: true });
+      await fsMod.promises.writeFile(targetPath, buffer);
+
+      schoolStore.appendAudit({
+        actorEmail: session.email,
+        actorRole: session.role,
+        action: 'UPLOAD_POPUP_DOCUMENT',
+        entityType: 'settings',
+        entityId: docId,
+        summary: `Uploaded welcome popup ${check.fileType.toUpperCase()} document (${docId})`,
+      });
+      return res.status(201).json({
+        url: `/api/documents/${docId}`,
+        fileType: check.fileType,
+        fileName: fileName || docId,
+      });
+    },
+  );
+
   // --- Staff Directory CRUD & Approval ---
   app.post('/api/admin/staff', requireAuth(), (req: AuthenticatedRequest, res) => {
     const session = req.adminSession!;
@@ -1417,6 +1746,49 @@ async function startServer() {
           ? sanitizeBilingual(body.about.leadershipAuthor, 200)
           : current.about.leadershipAuthor,
       },
+      announcementTicker: body.announcementTicker
+        ? {
+            enabled: Boolean(body.announcementTicker.enabled),
+            label: sanitizeBilingual(body.announcementTicker.label, 80),
+            message: sanitizeBilingual(body.announcementTicker.message, 500),
+            backgroundColor: sanitizeHexColor(
+              body.announcementTicker.backgroundColor,
+              current.announcementTicker.backgroundColor,
+            ),
+            textColor: sanitizeHexColor(
+              body.announcementTicker.textColor,
+              current.announcementTicker.textColor,
+            ),
+            fontSizePx: Math.min(
+              24,
+              Math.max(12, Math.round(Number(body.announcementTicker.fontSizePx) || current.announcementTicker.fontSizePx || 15)),
+            ),
+            speedSeconds: Math.min(
+              60,
+              Math.max(10, Math.round(Number(body.announcementTicker.speedSeconds) || current.announcementTicker.speedSeconds || 26)),
+            ),
+            linkUrl: sanitizeSafeAssetOrRouteUrl(body.announcementTicker.linkUrl),
+          }
+        : current.announcementTicker,
+      welcomePopup: body.welcomePopup
+        ? {
+            enabled: Boolean(body.welcomePopup.enabled),
+            contentType: body.welcomePopup.contentType === 'document' ? ('document' as const) : ('image' as const),
+            title: sanitizeBilingual(body.welcomePopup.title, 200),
+            description: sanitizeBilingual(body.welcomePopup.description, 1200),
+            imageUrl: sanitizeSafeAssetOrRouteUrl(body.welcomePopup.imageUrl),
+            documentUrl: sanitizeSafeAssetOrRouteUrl(body.welcomePopup.documentUrl),
+            documentLabel: sanitizeBilingual(body.welcomePopup.documentLabel, 200),
+            documentType:
+              body.welcomePopup.documentType === 'word'
+                ? ('word' as const)
+                : body.welcomePopup.documentType === 'other'
+                  ? ('other' as const)
+                  : ('pdf' as const),
+            ctaLabel: sanitizeBilingual(body.welcomePopup.ctaLabel, 100),
+            ctaUrl: sanitizeSafeAssetOrRouteUrl(body.welcomePopup.ctaUrl),
+          }
+        : current.welcomePopup,
       updatedAt: new Date().toISOString(),
     };
 
@@ -1427,7 +1799,7 @@ async function startServer() {
       action: 'UPDATE_SETTINGS',
       entityType: 'settings',
       entityId: nextSettings.id,
-      summary: 'Updated school profile, contact details, or leadership message settings',
+      summary: 'Updated school settings, homepage news ticker, or welcome popup modal',
     });
 
     res.json(nextSettings);

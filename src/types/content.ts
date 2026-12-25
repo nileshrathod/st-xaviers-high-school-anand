@@ -85,6 +85,61 @@ export interface SchoolSettings {
     leadershipMessage: BilingualText;
     leadershipAuthor: BilingualText;
   };
+  announcementTicker: AnnouncementTickerConfig;
+  welcomePopup: WelcomePopupConfig;
+  updatedAt: string;
+}
+
+export interface AnnouncementTickerConfig {
+  enabled: boolean;
+  label: BilingualText;
+  message: BilingualText;
+  backgroundColor: string; // hex e.g. "#1d3a5f"
+  textColor: string; // hex e.g. "#ffffff"
+  fontSizePx: number; // 12 - 24
+  speedSeconds: number; // 12 - 60
+  linkUrl: string | null;
+}
+
+export interface WelcomePopupConfig {
+  enabled: boolean;
+  contentType: 'image' | 'document';
+  title: BilingualText;
+  description: BilingualText;
+  imageUrl: string | null;
+  documentUrl: string | null;
+  documentLabel: BilingualText;
+  documentType: 'pdf' | 'word' | 'other';
+  ctaLabel: BilingualText;
+  ctaUrl: string | null;
+}
+
+export type FormCategory =
+  | 'scholarship'
+  | 'admission'
+  | 'competition'
+  | 'certificate'
+  | 'examination'
+  | 'sports'
+  | 'alumni'
+  | 'general';
+
+export interface SchoolFormRecord {
+  id: string;
+  title: BilingualText;
+  description: BilingualText;
+  category: FormCategory;
+  academicYear: string; // e.g. "2026-27", "2025-26"
+  formCode: string; // e.g. "SXHS-SCH-2026"
+  fileName: string;
+  fileUrl: string;
+  fileType: 'pdf' | 'word' | 'other';
+  fileSizeBytes: number;
+  storageDriver: 'static' | 'local' | 'external' | 'r2';
+  storageKey?: string | null;
+  status: PublicationStatus;
+  updatedDate: string; // YYYY-MM-DD
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -250,7 +305,7 @@ export interface AuditLogEntry {
   actorEmail: string;
   actorRole: AdminRole;
   action: string;
-  entityType: 'event' | 'album' | 'media' | 'video' | 'staff' | 'notice' | 'result' | 'settings' | 'auth' | 'contact';
+  entityType: 'event' | 'album' | 'media' | 'video' | 'staff' | 'notice' | 'result' | 'form' | 'settings' | 'auth' | 'contact';
   entityId: string;
   summary: string;
 }
@@ -292,4 +347,5 @@ export interface PublicSitePayload {
   staff: StaffProfile[];
   notices: NoticeRecord[];
   results: BoardResultRecord[];
+  forms: SchoolFormRecord[];
 }

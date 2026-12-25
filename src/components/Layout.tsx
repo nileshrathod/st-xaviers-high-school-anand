@@ -6,6 +6,7 @@ import { useSiteData } from '../contexts/SiteDataContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { resolveBilingual } from '../lib/bilingual';
 import { DraftCrest } from './DraftCrest';
+import { WelcomePopupModal } from './WelcomePopupModal';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { language, setLanguage, t } = useLanguage();
@@ -20,6 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { to: '/gallery', label: t('nav.gallery') },
     { to: '/videos', label: t('nav.videos') },
     { to: '/results', label: t('nav.results') },
+    { to: '/forms', label: t('nav.forms') },
     { to: '/staff', label: t('nav.staff') },
     { to: '/notices', label: t('nav.notices') },
     { to: '/contact', label: t('nav.contact') },
@@ -246,6 +248,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               {t('nav.results')}
             </NavLink>
+            <span aria-hidden="true" className="text-line-strong">·</span>
+            <NavLink
+              to="/forms"
+              className={({ isActive }) =>
+                isActive ? 'font-semibold text-accent' : 'hover:text-ink'
+              }
+            >
+              {t('nav.forms')}
+            </NavLink>
           </div>
           <div className="flex items-center gap-4">
             <span className="font-mono tabular-nums text-ink-subtle">
@@ -306,6 +317,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <h2 className="text-sm font-semibold text-ink">{t('footer.community')}</h2>
               <ul className="mt-3 space-y-2 text-sm text-ink-muted">
                 <li><Link to="/results" className="hover:text-ink">{t('nav.results')}</Link></li>
+                <li><Link to="/forms" className="hover:text-ink">{t('nav.forms')}</Link></li>
                 <li><Link to="/notices" className="hover:text-ink">{t('nav.notices')}</Link></li>
                 <li><Link to="/staff" className="hover:text-ink">{t('nav.staff')}</Link></li>
                 <li><Link to="/contact" className="hover:text-ink">{t('nav.contact')}</Link></li>
@@ -353,6 +365,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
+
+      <WelcomePopupModal />
     </div>
   );
 }

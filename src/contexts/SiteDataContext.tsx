@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   INITIAL_ALBUMS,
   INITIAL_EVENTS,
+  INITIAL_FORMS,
   INITIAL_MEDIA,
   INITIAL_NOTICES,
   INITIAL_RESULTS,
@@ -27,6 +28,7 @@ const FALLBACK_PAYLOAD: PublicSitePayload = {
   staff: INITIAL_STAFF,
   notices: INITIAL_NOTICES,
   results: INITIAL_RESULTS,
+  forms: INITIAL_FORMS,
 };
 
 const SiteDataContext = createContext<SiteDataContextValue | null>(null);
@@ -43,9 +45,20 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const json = (await res.json()) as PublicSitePayload;
+      const json = (await res.json()) as Partial<PublicSitePayload>;
       if (json && json.settings) {
-        setData(json);
+        setData({
+          ...FALLBACK_PAYLOAD,
+          ...json,
+          settings: {
+            ...INITIAL_SCHOOL_SETTINGS,
+            ...json.settings,
+            announcementTicker: json.settings.announcementTicker || INITIAL_SCHOOL_SETTINGS.announcementTicker,
+            welcomePopup: json.settings.welcomePopup || INITIAL_SCHOOL_SETTINGS.welcomePopup,
+          },
+          forms: Array.isArray(json.forms) ? json.forms : INITIAL_FORMS,
+          results: Array.isArray(json.results) ? json.results : INITIAL_RESULTS,
+        });
       }
     } catch {
       // Graceful fallback to static seed payload when API backend is unavailable (e.g. static preview)

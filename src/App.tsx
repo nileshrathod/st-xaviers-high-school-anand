@@ -12,6 +12,7 @@ import { CalendarPage } from './pages/CalendarPage';
 import { ContactPage } from './pages/ContactPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { EventsPage } from './pages/EventsPage';
+import { FormsPage } from './pages/FormsPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -50,6 +51,7 @@ export default function App() {
                   <Route path="/gallery/:albumId" element={<AlbumDetailPage />} />
                   <Route path="/videos" element={<VideosPage />} />
                   <Route path="/results" element={<ResultsPage />} />
+                  <Route path="/forms" element={<FormsPage />} />
                   <Route path="/staff" element={<StaffPage />} />
                   <Route path="/staff/:staffId" element={<StaffDetailPage />} />
                   <Route path="/notices" element={<NoticesPage />} />

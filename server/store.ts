@@ -3,6 +3,7 @@ import path from 'path';
 import {
   INITIAL_ALBUMS,
   INITIAL_EVENTS,
+  INITIAL_FORMS,
   INITIAL_MEDIA,
   INITIAL_NOTICES,
   INITIAL_RESULTS,
@@ -19,6 +20,7 @@ import {
   NoticeRecord,
   PhotoAlbum,
   SchoolEvent,
+  SchoolFormRecord,
   SchoolSettings,
   StaffProfile,
   VideoRecord,
@@ -45,6 +47,7 @@ export interface LocalDatabaseSchema {
   staff: StaffProfile[];
   notices: NoticeRecord[];
   results: BoardResultRecord[];
+  forms: SchoolFormRecord[];
   users: StoredAdminUser[];
   auditLogs: AuditLogEntry[];
   contactSubmissions: ContactSubmission[];
@@ -63,6 +66,7 @@ function createInitialDb(): LocalDatabaseSchema {
     staff: structuredClone(INITIAL_STAFF),
     notices: structuredClone(INITIAL_NOTICES),
     results: structuredClone(INITIAL_RESULTS),
+    forms: structuredClone(INITIAL_FORMS),
     users: [],
     auditLogs: [],
     contactSubmissions: [],
@@ -79,8 +83,20 @@ class LocalSchoolStore {
         const raw = fs.readFileSync(DB_FILE, 'utf8');
         const parsed = JSON.parse(raw) as Partial<LocalDatabaseSchema>;
         const seed = createInitialDb();
+        const mergedSettings: SchoolSettings = {
+          ...seed.settings,
+          ...(parsed.settings ?? {}),
+          announcementTicker: {
+            ...seed.settings.announcementTicker,
+            ...(parsed.settings?.announcementTicker ?? {}),
+          },
+          welcomePopup: {
+            ...seed.settings.welcomePopup,
+            ...(parsed.settings?.welcomePopup ?? {}),
+          },
+        };
         this.data = {
-          settings: parsed.settings ?? seed.settings,
+          settings: mergedSettings,
           events: Array.isArray(parsed.events) ? parsed.events : seed.events,
           albums: Array.isArray(parsed.albums) ? parsed.albums : seed.albums,
           media: Array.isArray(parsed.media) ? parsed.media : seed.media,
@@ -88,6 +104,7 @@ class LocalSchoolStore {
           staff: Array.isArray(parsed.staff) ? parsed.staff : seed.staff,
           notices: Array.isArray(parsed.notices) ? parsed.notices : seed.notices,
           results: Array.isArray(parsed.results) ? parsed.results : seed.results,
+          forms: Array.isArray(parsed.forms) ? parsed.forms : seed.forms,
           users: Array.isArray(parsed.users) ? parsed.users : [],
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
           contactSubmissions: Array.isArray(parsed.contactSubmissions) ? parsed.contactSubmissions : [],

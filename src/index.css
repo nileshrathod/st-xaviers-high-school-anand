@@ -135,3 +135,31 @@
 .skip-link:focus {
   top: 16px;
 }
+
+@keyframes sx-ticker-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.sx-ticker-track {
+  display: inline-flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: sx-ticker-marquee var(--sx-ticker-duration, 28s) linear infinite;
+}
+
+.sx-ticker-wrap:hover .sx-ticker-track,
+.sx-ticker-wrap:focus-within .sx-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ticker-track {
+    animation: none;
+    white-space: normal;
+  }
+}
