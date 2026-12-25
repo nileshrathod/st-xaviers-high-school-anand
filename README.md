@@ -51,7 +51,7 @@ This repository includes an automatic GitHub Actions workflow (`.github/workflow
 1. Push this project to a GitHub repository (on the `main` branch).
 2. In your GitHub repository, open **Settings → Pages**.
 3. Under **Build and deployment → Source**, choose **GitHub Actions**.
-4. Wait ~1–2 minutes for the **Deploy to GitHub Pages** workflow in the **Actions** tab to finish, then open your live `https://<your-username>.github.io/<repo-name>/` URL.
+4. Wait ~1–2 minutes for the **Deploy to GitHub Pages** workflow in the **Actions** tab to finish, then open your live GitHub Pages or custom domain/subdomain URL. If you add or remove a custom domain later in **Settings → Pages**, re-run the **Deploy to GitHub Pages** workflow once so the build picks up the updated base path automatically.
 
 > **Note:** GitHub Pages hosts the complete public bilingual website (Home, About, Events, Calendar, 7 Photo Galleries, 10 YouTube Videos, Board Results DataTable, Staff, Notices, and Contact). To enable live server-side `/admin` editing and photo uploads in production, deploy the same repository to **Cloudflare Pages + D1 + R2** (free tier) using [`docs/CLOUDFLARE_DEPLOYMENT_AND_COSTS.md`](docs/CLOUDFLARE_DEPLOYMENT_AND_COSTS.md).
 
