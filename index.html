@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>St. Xavier's High School, Gamdi-Anand | ગુજરાત</title>
+    <meta
+      name="description"
+      content="Bilingual school website, events calendar, historical photo archive, video gallery, staff directory, and notices for St. Xavier's High School, Gamdi-Anand, Gujarat, India."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="St. Xavier's High School, Gamdi-Anand" />
+    <meta property="og:title" content="St. Xavier's High School, Gamdi-Anand | ગુજરાત" />
+    <meta
+      property="og:description"
+      content="Explore school history, notices, events calendar, photo archive, YouTube videos, and staff directory for St. Xavier's High School, Gamdi-Anand, Gujarat."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="St. Xavier's High School, Gamdi-Anand" />
+    <meta
+      name="twitter:description"
+      content="Bilingual English and Gujarati website for St. Xavier's High School, Gamdi-Anand, Anand, Gujarat, India."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Flash-free initial theme & language bootstrap before first paint -->
+    <script>
+      (function () {
+        try {
+          var storedTheme = localStorage.getItem('sxhs_theme_preference');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolvedTheme = storedTheme === 'dark' || storedTheme === 'light'
+            ? storedTheme
+            : (prefersDark ? 'dark' : 'light');
+          if (resolvedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var params = new URLSearchParams(window.location.search);
+          var urlLang = params.get('lang');
+          var storedLang = localStorage.getItem('sxhs_language');
+          var lang = (urlLang === 'gu' || urlLang === 'en')
+            ? urlLang
+            : (storedLang === 'gu' ? 'gu' : 'en');
+          document.documentElement.lang = lang;
+          document.documentElement.dir = 'ltr';
+        } catch (e) {
+          // Ignore storage access errors in restricted frames
+        }
+      })();
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HighSchool",
+        "name": "St. Xavier's High School, Gamdi-Anand",
+        "alternateName": "સેન્ટ ઝેવિયર્સ હાઈસ્કૂલ, ગામડી-આણંદ",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "St. Xavier's Road, Gamdi",
+          "addressLocality": "Anand",
+          "addressRegion": "Gujarat",
+          "postalCode": "388001",
+          "addressCountry": "IN"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 22.5656624,
+          "longitude": 72.9688907
+        },
+        "sameAs": [
+          "https://www.youtube.com/@xaviersgamdi-anand"
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-canvas text-ink antialiased selection:bg-accent/20 selection:text-ink">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

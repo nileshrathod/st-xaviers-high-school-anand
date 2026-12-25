@@ -1,0 +1,875 @@
+# PROJECT: St. Xavier's High School, Gamdi-Anand, Gujarat, India
+## Complete Bilingual School Website and Content Management System
+
+Act as a senior full-stack engineer, UI/UX designer, accessibility specialist, cloud architect, and content researcher. Build a complete, responsive, production-oriented website for **St. Xavier's High School, Gamdi-Anand, Anand, Gujarat, India**.
+
+This website is a voluntary contribution from a former student to his school. The objective is to provide a professional, maintainable website at minimal ongoing cost, without requiring the developer to personally pay for hosting, storage, subscriptions, or maintenance.
+
+Do not produce only a landing page, static mockup, wireframe, or visual prototype. Build the actual application, including functional navigation, bilingual content, events, photo galleries, video embedding, staff profiles, administrative workflows, and a deployment-ready architecture.
+
+---
+
+# 1. RESEARCH THE SCHOOL BEFORE BUILDING
+
+Use the following sources as initial research references.
+
+### Google Maps
+https://www.google.com/maps/place/St.+Xavier's+High+School/@22.5660094,72.9696288,1471m/data=!3m1!1e3!4m6!3m5!1s0x395e4e97fcec4aa5:0x47397fcfeea6884!8m2!3d22.5656624!4d72.9688907!16s%2Fg%2F12214fjff
+
+### School information directory
+https://schools.org.in/anand/24150101609/st-xavier-s-high-school.html
+
+### Official school-related YouTube channel
+https://www.youtube.com/@xaviersgamdi-anand
+
+### Potential English-medium school channel
+https://www.youtube.com/@XavieritesGamdi-Anand
+
+### School and church location reference
+https://www.xavierchurchanand.com/contact
+
+Research publicly accessible information about the school, its history, location, campus, educational activities, achievements, celebrations, annual functions, sports activities, staff, and official contact information.
+
+Search for other official or clearly attributable sources, including school social media accounts, publicly accessible photographs, YouTube videos, alumni association information, and relevant institutional directories.
+
+The Google Maps coordinates supplied by the user are approximately 22.5656624, 72.9688907. Use these coordinates as the initial location reference, subject to verification.
+
+Important research rules:
+
+1. Confirm that each source refers to the correct school in Gamdi-Anand, Gujarat, rather than another institution named St. Xavier's.
+2. Prefer official school sources and school-managed social accounts for facts, photographs, and announcements.
+3. Cross-check conflicting information. Do not assume every search result is accurate.
+4. Record the source and verification status of important facts.
+5. Never invent the principal's name, teachers' names, qualifications, phone numbers, email addresses, school timings, academic results, or institutional claims.
+6. Do not fabricate historical events, achievements, staff photographs, student testimonials, accreditation, awards, or statistics.
+7. If information cannot be verified, create a clearly marked placeholder for an administrator to complete.
+8. Do not claim the website is officially endorsed by the school until authorized representatives approve it.
+
+Create a structured research file containing confirmed facts, source links, uncertain information, image sources, and information requiring school approval. Use this research to populate the website where appropriate.
+
+---
+
+# 2. CORE DESIGN OBJECTIVE
+
+Create a premium, warm, trustworthy educational website that reflects the identity, heritage, and community of an established school in Gujarat.
+
+The website should feel authentic to the actual campus and its history. Do not use a generic American school template or an artificial corporate design.
+
+Design direction:
+
+- Professional, modern educational website.
+- Elegant typography and carefully balanced spacing.
+- A warm, welcoming school atmosphere.
+- Genuine campus and school-event photography wherever available and authorized.
+- Subtle visual references to the school's heritage and community.
+- Clear navigation for parents, students, alumni, teachers, and visitors.
+- Beautiful photo galleries and event cards.
+- Mobile-first responsive design.
+- Fast loading, including on slower mobile internet connections in India.
+- No unnecessary animations, distracting gradients, or excessive decorative elements.
+
+Develop a consistent design system with reusable components, design tokens, spacing rules, typography scales, cards, buttons, forms, and navigation patterns.
+
+Do not copy the visual identity, layout, or copyrighted assets of unrelated school websites.
+
+If an official logo or brand guide cannot be verified, create a temporary, replaceable school identity treatment and label it as a draft. Do not falsely present a newly generated symbol as the school's official logo.
+
+---
+
+# 3. MANDATORY BILINGUAL EXPERIENCE
+
+The website must support exactly two primary interface languages at launch:
+
+1. English
+2. Gujarati (ગુજરાતી)
+
+This is a core requirement, not an optional enhancement.
+
+### Language selector
+
+Add a clearly visible language selector in the desktop navigation and mobile menu.
+
+Display options as:
+
+- English
+- ગુજરાતી
+
+When a visitor selects Gujarati, translate the entire interface into natural, fluent Gujarati.
+
+This includes:
+
+- Navigation menus.
+- Home page headings and descriptions.
+- About and history pages.
+- Notices and announcements.
+- Event titles, descriptions, dates and locations.
+- Calendar labels and navigation.
+- Gallery titles and descriptions.
+- Staff directory labels and biographies.
+- Contact information labels.
+- Buttons, links and form labels.
+- Validation messages and error messages.
+- Empty states and loading messages.
+- Footer content.
+- Administrative interface labels where Gujarati support is provided.
+
+Do not merely translate the navigation while leaving the rest of the website in English.
+
+### Translation architecture
+
+Implement a centralized internationalization system using structured translation dictionaries or a suitable i18n library.
+
+For example:
+
+- `en.json`
+- `gu.json`
+
+Store user-facing labels separately from content data.
+
+For content such as school history, staff biographies, events and announcements, support separate English and Gujarati fields:
+
+- `title.en`
+- `title.gu`
+- `description.en`
+- `description.gu`
+
+If a Gujarati translation is unavailable, use a clearly defined fallback to the English version without breaking the layout. Provide a way for administrators to enter and review translations.
+
+Do not use automatic translation at runtime for every page load. The content should remain stable and editable.
+
+### Gujarati typography
+
+Use a font with proper Gujarati glyph coverage, such as Noto Sans Gujarati or an equivalent reliable font.
+
+Ensure:
+
+- Correct Gujarati conjuncts and vowel marks.
+- Proper line height and letter rendering.
+- No clipped Gujarati characters.
+- Appropriate wrapping of Gujarati headings.
+- Correct alignment and spacing.
+- No forced right-to-left layout. Both English and Gujarati use left-to-right text direction.
+
+Persist the selected language in local storage or another appropriate preference mechanism.
+
+---
+
+# 4. AUTOMATIC DARK AND LIGHT THEMES
+
+Implement both dark and light themes throughout the entire application.
+
+On a visitor's first visit, automatically detect the operating system or browser preference using `prefers-color-scheme`.
+
+- If the device uses light mode, start in light mode.
+- If the device uses dark mode, start in dark mode.
+
+Provide a visible theme toggle so visitors can manually change the theme.
+
+Theme behaviour:
+
+1. Respect the device preference on first visit.
+2. Remember the user's explicit theme selection.
+3. Preserve the selected theme across page navigation and reloads.
+4. If the user has not manually selected a theme, follow changes to the device preference.
+5. Avoid flashing the wrong theme during page loading.
+
+Implement accessible, visually distinct colour tokens for both themes.
+
+Test every page, form, dropdown, modal, calendar, gallery, video player, and administrative screen in both themes.
+
+Avoid pure-white backgrounds and excessively bright text in dark mode. Ensure adequate contrast and visible focus indicators.
+
+---
+
+# 5. WEBSITE INFORMATION ARCHITECTURE
+
+Create the following public-facing pages and navigation.
+
+### Home
+
+Build an attractive homepage containing:
+
+- School logo or approved temporary identity.
+- School name in English and Gujarati.
+- Hero section featuring a verified campus photograph or approved school-event image.
+- Introduction to the school.
+- Welcome message from the school leadership, only when approved.
+- About the school.
+- Important notices and announcements.
+- Upcoming events.
+- Recent event photographs.
+- Featured school videos from YouTube.
+- School achievements and milestones, only when verified.
+- Historical highlights.
+- Staff highlights.
+- Quick links for parents, students, alumni and visitors.
+- Contact information.
+- An interactive map or a link to Google Maps.
+- A complete footer with navigation and contact details.
+
+The homepage must prioritize the school's real identity and photographs instead of generic stock photography.
+
+### About the School
+
+Include:
+
+- School introduction.
+- History and heritage.
+- Educational philosophy and mission.
+- Vision and values.
+- Campus and facilities.
+- Academic information.
+- Co-curricular activities.
+- Sports and cultural activities.
+- Community involvement.
+- School milestones.
+
+Populate only verified information. Allow authorized administrators to edit all content.
+
+### Events and Activities
+
+Create a searchable, filterable events listing.
+
+Support event categories such as:
+
+- Annual Day.
+- Sports Day.
+- Cultural programmes.
+- Festivals and celebrations.
+- Science exhibitions.
+- Book fairs.
+- Educational seminars.
+- Competitions.
+- School trips.
+- Alumni gatherings.
+- Community activities.
+- Other school events.
+
+Each event should support:
+
+- English title.
+- Gujarati title.
+- English description.
+- Gujarati description.
+- Event date.
+- Start and end time, when applicable.
+- Venue.
+- Event category.
+- Cover image.
+- Additional photographs.
+- Related YouTube videos.
+- Publication status.
+- Optional downloadable documents.
+- Creation and update timestamps.
+
+Provide filters by year, category and date, along with pagination or progressive loading.
+
+### Events Calendar
+
+Build a proper interactive calendar with:
+
+- Monthly view.
+- Upcoming events list.
+- Previous events.
+- Navigation between months.
+- Event details when an event is selected.
+- Gujarati and English month/day labels.
+- Responsive mobile layout.
+- Clear distinction between upcoming and completed events.
+- Accessible keyboard navigation.
+
+Provide a calendar feed or downloadable calendar file if practical.
+
+All calendar information must be sourced from published event records, rather than maintained separately in static HTML.
+
+### Photo Gallery
+
+Create a first-class historical school photo archive.
+
+Organize the gallery by:
+
+- Academic year.
+- Calendar year.
+- Event.
+- Event category.
+- Album.
+- Optional school section.
+
+Examples include Annual Day, Sports Day, Independence Day, Republic Day, school trips, festivals, cultural programmes, and alumni events.
+
+Each album should include:
+
+- English and Gujarati album titles.
+- Date or year.
+- Description in both languages.
+- Cover photograph.
+- Image count.
+- Photo captions where available.
+- Related event.
+- Optional related YouTube videos.
+
+Gallery functionality:
+
+- Responsive grid layout.
+- Thumbnail images.
+- Full-screen image viewing or accessible lightbox.
+- Next and previous image controls.
+- Keyboard navigation.
+- Captions and alternative text.
+- Lazy loading.
+- Pagination or progressive loading.
+- Filters by year, category and event.
+- Shareable album URLs.
+- Appropriate handling of unavailable images.
+- Optional original-image downloads when explicitly authorized.
+
+Never load an entire multi-year image archive into the initial page.
+
+### Video Gallery
+
+Use the school's existing YouTube channel instead of storing video files on the website.
+
+Allow administrators to enter a YouTube video URL or video ID.
+
+Support:
+
+- Standard YouTube URLs.
+- `youtu.be` URLs.
+- YouTube Shorts URLs where embedding is permitted.
+- Playlist URLs where practical.
+
+Validate the URL and extract the correct video ID or playlist ID.
+
+Render the video using a responsive YouTube embed.
+
+Include:
+
+- English and Gujarati video titles.
+- Description.
+- Event association.
+- Publication date if verified.
+- Thumbnail image.
+- Related photo album.
+- Privacy-aware embed options.
+- A fallback link to watch the video on YouTube.
+
+Do not download, re-upload, or store video files.
+
+Do not attempt to embed private, deleted, age-restricted or embedding-disabled videos when the platform does not permit it. Display a clear fallback message.
+
+Use YouTube's privacy-enhanced embed domain where appropriate, and load the player only when needed or after the visitor consents where applicable.
+
+### Staff Directory
+
+Build a searchable staff directory with a professional profile page for each staff member.
+
+Each staff profile should support:
+
+- Full name in English.
+- Name in Gujarati, if supplied.
+- Official role or designation.
+- Department or subject.
+- Professional photograph.
+- Educational qualifications.
+- Professional certifications.
+- Areas of expertise.
+- Years of experience, if confirmed.
+- Short professional biography.
+- Subjects taught.
+- Relevant professional achievements.
+- Official contact details only if approved for publication.
+- Employment status and display order.
+
+Provide filters by department, role or subject where useful.
+
+Create staff cards and individual staff profile pages.
+
+Do not invent names, degrees, institutions, teaching experience, awards or professional history.
+
+Never assume a person's educational qualifications from a photograph, social profile or job title.
+
+Use publicly available professional information only where reliable and appropriate, and obtain the school's approval before publishing staff biographies and personal photographs.
+
+Provide an administrative approval process before a staff profile becomes public.
+
+### Notices and Announcements
+
+Build a section for:
+
+- School announcements.
+- Holiday notices.
+- Examination announcements.
+- Event notices.
+- Parent communications.
+- School circulars.
+- Important deadlines.
+
+Support bilingual titles and descriptions, publication dates, optional expiry dates, attachments and pinning important notices.
+
+Do not publish sensitive student information or confidential school communications.
+
+### Contact and Location
+
+Include:
+
+- Verified school name.
+- Verified postal address.
+- Official telephone number, if confirmed.
+- Official email address, if confirmed.
+- School office hours, if confirmed.
+- Google Maps directions.
+- Responsive embedded map, subject to availability.
+- An accessible contact form if a secure delivery method is configured.
+
+Use the provided Google Maps location as a starting point.
+
+Do not confuse the school with the adjacent church or another institution.
+
+Do not invent contact details. Clearly identify information requiring confirmation.
+
+---
+
+# 6. REAL SCHOOL PHOTOGRAPHS AND RESEARCHED CONTENT
+
+This website must look like the actual St. Xavier's High School in Gamdi-Anand.
+
+Research genuine photographs of:
+
+- The school building and campus.
+- Classrooms and facilities.
+- Annual functions.
+- Sports days.
+- Cultural events.
+- Historical celebrations.
+- The 75th-anniversary celebration, if relevant.
+- School activities and exhibitions.
+- Authorized staff portraits.
+- Other documented school events.
+
+Prioritize photographs published by the official school channels or provided by authorized school representatives.
+
+### Image research rules
+
+1. Verify that each photograph belongs to the correct school and event.
+2. Prefer original or high-quality images from authorized school-managed sources.
+3. Record the source URL and any known attribution or usage restrictions.
+4. Do not treat Google Maps images or third-party social media images as freely reusable just because they are publicly visible.
+5. Do not bypass platform restrictions, download protected content without authorization, or use private social media material.
+6. Do not invent image URLs or fabricate links to files.
+7. Do not use unrelated school photographs as if they were images of this campus.
+8. Do not use AI-generated photographs as representations of real school events, staff or students.
+9. If an authentic photograph cannot be verified or reused, use a clearly replaceable placeholder rather than misrepresenting the school.
+10. Make it easy for the school to replace placeholders with its own original photographs.
+
+Use image optimization and appropriate responsive sizes. Store original photographs separately from web-optimized versions.
+
+Create descriptive alt text in English and Gujarati where appropriate.
+
+Ensure images have stable references so that the website can continue displaying them without depending on a third-party page's HTML structure.
+
+---
+
+# 7. HOSTING ARCHITECTURE AND COST CONTROL
+
+The school must not depend on a paid traditional web-hosting package just to display pages and photographs.
+
+Use the following architecture where feasible.
+
+### Frontend hosting
+
+Use React, TypeScript and Vite, with Cloudflare Pages as the primary deployment target.
+
+The site should be compatible with the free hosting tier within its published limits.
+
+Keep static assets optimized. Do not bundle the entire image archive with the application.
+
+Support a custom domain purchased and owned by the school.
+
+### Image storage
+
+Use Cloudflare R2 for the original photographs and optimized gallery images.
+
+Create a clear storage organization, for example:
+
+`school-media/events/2024/annual-day/`
+
+`school-media/events/2025/sports-day/`
+
+`school-media/events/2025/independence-day/`
+
+`school-media/staff/`
+
+`school-media/campus/`
+
+The exact folder naming scheme may be implemented using object-key prefixes.
+
+Requirements:
+
+- Separate original and optimized images.
+- Use unique, predictable media identifiers.
+- Store media metadata in the application database.
+- Do not put large image files directly into the frontend source repository.
+- Avoid exposing private storage credentials.
+- Keep unpublished media private until approved.
+- Use public delivery only for content intentionally approved for publication.
+- Use an appropriate custom domain or secure delivery approach for public images.
+- Configure upload size limits and permitted file types.
+- Monitor storage and request usage.
+- Avoid expensive image transformations on every page load.
+- Keep the ability to export the school's original media.
+
+### Database and server-side functions
+
+Evaluate Cloudflare D1 for event records, albums, staff profiles, announcements, and media metadata.
+
+Use Cloudflare Workers for secure server-side functionality, such as:
+
+- Authentication checks.
+- Authorized image uploads.
+- Short-lived upload permissions.
+- Content publication.
+- CRUD operations for events, staff, announcements and albums.
+- Server-side input validation.
+
+Choose a suitable database and service architecture that fits the school's expected usage and the available free-tier limits.
+
+Document all free-tier limits and potential paid dependencies.
+
+Do not silently introduce a paid database, paid authentication service, paid media service or third-party API that requires a subscription.
+
+Do not claim that a service is free indefinitely. Verify its current pricing and document any usage limits.
+
+### YouTube integration
+
+Videos must remain on YouTube. Store only the video ID, title, description, thumbnail reference and associated event metadata in the website database.
+
+### Development mode
+
+The initial version must be buildable and testable without requiring an active R2 account, paid service, credit card, API key or production database.
+
+Provide mock data and sample assets during development.
+
+Implement a storage adapter so that the development gallery can initially use local sample data and later switch to R2 without rewriting the entire application.
+
+Do not place secret credentials in frontend environment variables that are exposed to browsers.
+
+Do not use browser localStorage as the permanent production database for shared school content. It may be used for theme preferences, language preferences and temporary development-only mock content.
+
+---
+
+# 8. ADMINISTRATION PANEL
+
+Build a secure `/admin` section.
+
+It must not be an unrestricted page where anyone can edit school content.
+
+Include:
+
+- Authentication.
+- Role-based authorization.
+- Admin dashboard.
+- Event management.
+- Calendar management.
+- Photo album management.
+- Image uploads.
+- YouTube video management.
+- Staff directory management.
+- Notice and announcement management.
+- Website content editing.
+- English and Gujarati translation fields.
+- Draft and published states.
+- Preview before publishing.
+- Publish, unpublish and archive actions.
+- Media replacement and deletion controls.
+- Audit information for content changes.
+- Confirmation dialogs for destructive actions.
+
+Suggested roles:
+
+1. Super administrator.
+2. School content administrator.
+3. Authorized editor.
+
+Editors should not automatically have permission to manage accounts or change security settings.
+
+Use a trusted authentication provider or secure server-side authentication mechanism that fits the budget.
+
+Do not implement fake authentication by merely hiding the admin page or checking a password in frontend JavaScript.
+
+If production authentication has not yet been configured, make that limitation explicit and keep the production administration interface disabled rather than presenting an insecure demo as a secure system.
+
+### Media approval workflow
+
+Support the following publishing process:
+
+1. An authorized editor uploads a photograph.
+2. The editor enters the event, date, caption and language-specific metadata.
+3. The photograph remains unpublished until approved.
+4. An authorized administrator reviews it.
+5. The photograph becomes publicly visible after approval.
+
+Provide equivalent approval controls for staff profiles and sensitive announcements.
+
+---
+
+# 9. PRIVACY AND SAFEGUARDING
+
+The website serves a school with minors. Privacy must be a design requirement.
+
+- Do not publish student names beside identifiable photographs unless explicitly authorized.
+- Do not expose student contact details, personal records, examination information or private communications.
+- Do not create facial recognition, biometric identification or automatic student identification features.
+- Do not infer identities from photographs.
+- Do not publish private staff or student social media content.
+- Support removal of photographs and other content following an authorized request.
+- Avoid exposing original image metadata that contains unnecessary personal or location information.
+- Strip unnecessary EXIF metadata from public image derivatives.
+- Restrict access to unpublished media.
+- Do not expose storage keys or administrator credentials.
+- Validate uploaded files and prevent unauthorized file types.
+- Apply sensible upload limits and rate limiting.
+- Keep secrets out of Git repositories.
+- Document the school's responsibility to obtain necessary permissions and comply with applicable privacy and child-protection requirements.
+
+---
+
+# 10. ACCESSIBILITY AND PERFORMANCE
+
+Target WCAG 2.2 AA accessibility.
+
+Implement:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus indicators.
+- Accessible forms.
+- Appropriate ARIA labels.
+- Sufficient colour contrast.
+- Accessible modal and lightbox controls.
+- Reduced-motion support.
+- Descriptive image alt text.
+- Screen-reader-friendly status messages.
+- Responsive layouts.
+- Optimized images.
+- Lazy-loaded gallery media.
+- Appropriate caching.
+- Efficient loading of fonts and scripts.
+- A custom 404 page.
+- Useful error and empty states.
+
+Optimize the site for mobile devices, especially Android phones and common mobile browsers in India.
+
+Use responsive image formats where supported. Do not load full-resolution originals into small gallery thumbnails.
+
+Aim for strong Lighthouse performance, accessibility, best-practice and SEO scores without compromising correctness or functionality.
+
+---
+
+# 11. SEARCH ENGINE OPTIMIZATION
+
+Implement:
+
+- Unique page titles and descriptions in English and Gujarati.
+- Canonical URLs.
+- Appropriate hreflang annotations for the two language versions.
+- XML sitemap.
+- Robots.txt.
+- Open Graph metadata.
+- Social sharing previews.
+- Structured data for the school organization and individual events where accurate.
+- Correct image metadata.
+- Descriptive, stable event and album URLs.
+- Clean routing.
+- Custom not-found pages.
+
+Do not generate fake reviews, ratings, accreditation claims, awards or other structured data.
+
+Do not assume that adding structured data guarantees search engine rankings.
+
+Ensure the website supports the chosen Cloudflare Pages deployment path and a future custom domain.
+
+---
+
+# 12. CONTENT MODEL
+
+Design a consistent data model for:
+
+### School settings
+
+- School name in English and Gujarati.
+- Logo.
+- Address.
+- Coordinates.
+- Contact details.
+- Official social links.
+- YouTube channels.
+- Theme and branding settings.
+- Publication and privacy settings.
+
+### Events
+
+- Unique ID.
+- Bilingual title and description.
+- Category.
+- Date and optional time.
+- Location.
+- Cover image.
+- Gallery reference.
+- YouTube references.
+- Status.
+- Publication timestamp.
+
+### Albums
+
+- Unique ID.
+- Bilingual title and description.
+- Event reference.
+- Year.
+- Category.
+- Cover image.
+- Collection of media records.
+- Publication status.
+
+### Media
+
+- Unique ID.
+- Original storage key.
+- Optimized storage key.
+- Dimensions and file size.
+- Alt text in both languages.
+- Caption in both languages.
+- Event and album references.
+- Source and attribution information.
+- Approval status.
+- Publication status.
+
+### Staff
+
+- Unique ID.
+- Bilingual name and biography.
+- Designation.
+- Department.
+- Qualifications.
+- Experience, if verified.
+- Professional image.
+- Public contact details, if approved.
+- Publication status.
+
+### Announcements
+
+- Unique ID.
+- Bilingual title and description.
+- Publication date.
+- Optional expiry date.
+- Attachment reference.
+- Status.
+
+Use stable IDs and proper relationships between events, albums, photographs and videos. Avoid duplicating event information across unrelated records.
+
+---
+
+# 13. IMPLEMENTATION PHASES
+
+Build the project in manageable, verifiable stages.
+
+### Phase 1: Research and visual foundation
+
+- Verify the school identity and source information.
+- Review available official photographs and video channels.
+- Establish the design system.
+- Implement responsive navigation.
+- Implement English and Gujarati.
+- Implement automatic dark and light themes.
+- Build the homepage and basic information pages.
+
+### Phase 2: School content
+
+- Add events and calendar.
+- Add historical photo albums.
+- Add YouTube video gallery.
+- Add staff directory.
+- Add contact and location pages.
+- Implement bilingual content records.
+
+### Phase 3: Persistence and administration
+
+- Implement the database adapter.
+- Configure Cloudflare D1 if appropriate.
+- Implement secure authentication and role checks.
+- Implement the administrative interface.
+- Implement R2 upload and media delivery.
+- Implement content approval and publication workflows.
+
+### Phase 4: Production readiness
+
+- Test responsive layouts.
+- Test both languages.
+- Test both themes.
+- Test all navigation and interactive components.
+- Test media upload and display.
+- Test YouTube embedding.
+- Test authentication and authorization.
+- Test build and deployment.
+- Audit security and accessibility.
+- Document the deployment and handover process.
+
+---
+
+# 14. REQUIRED PROJECT DELIVERABLES
+
+Deliver the following:
+
+1. Complete working source code.
+2. All public-facing pages.
+3. Fully functional English and Gujarati language switching.
+4. Automatic device-based dark and light themes with a manual override.
+5. Responsive events calendar.
+6. Historical photo gallery.
+7. YouTube video gallery.
+8. Staff directory with qualification fields.
+9. Administrative dashboard.
+10. Secure server-side integration design.
+11. Cloudflare Pages deployment configuration.
+12. Cloudflare R2 integration adapter.
+13. Database schema and migration files.
+14. Sample development data.
+15. `.env.example` containing placeholder variable names only.
+16. README with local development instructions.
+17. Cloudflare deployment instructions.
+18. Instructions for creating and configuring R2.
+19. Instructions for configuring authentication.
+20. Instructions for configuring a custom domain.
+21. Backup and restoration instructions.
+22. Cost and free-tier limitations documentation.
+23. Content research and source register.
+24. A list of unverified facts and placeholders requiring school approval.
+
+Do not place real secrets in the source code or documentation.
+
+---
+
+# 15. ACCEPTANCE CRITERIA
+
+The project is not complete until all of the following have been verified.
+
+- The homepage loads and navigation works.
+- Every primary page is available in English and Gujarati.
+- Language selection persists correctly.
+- The initial theme follows the visitor's device preference.
+- Manual theme changes persist across navigation and reloads.
+- The event calendar uses the actual event data model.
+- Events can be filtered and opened individually.
+- Photo albums can be browsed without loading the entire archive at once.
+- YouTube URLs are validated and embedded correctly where permitted.
+- Staff profiles display qualifications only when supported by verified data.
+- The admin panel does not expose unauthorized editing or upload operations.
+- Media uploads do not require exposing R2 credentials in the browser.
+- Unpublished media is not publicly accessible through unintended routes.
+- The website builds successfully for Cloudflare Pages.
+- Missing production services are documented rather than simulated as working.
+- The application does not require payment to run its initial local development version.
+- No unverified staff information, fake statistics, fabricated photographs or invented contact details are presented as facts.
+
+Before completing the implementation, provide a concise technical report listing completed features, verified tests, remaining limitations, required account configuration, expected operating costs, and the steps needed for the school to take ownership.
+
+**Start by researching the school, defining the architecture and creating the initial working project. Then implement and test each phase. Prioritize a functional, maintainable application over a visually impressive but nonfunctional mockup.**
