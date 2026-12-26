@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { AnnouncementTicker } from '../components/AnnouncementTicker';
+import { InquiriesDataTable } from '../components/InquiriesDataTable';
 import { WelcomePopupModal } from '../components/WelcomePopupModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -58,6 +59,7 @@ type AdminTab =
   | 'results'
   | 'forms'
   | 'staff'
+  | 'popup'
   | 'settings'
   | 'users'
   | 'inquiries';
@@ -733,6 +735,26 @@ export function AdminPage() {
     ctaUrl: popupCtaUrl.trim() || null,
   };
 
+  const handleSavePopup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await authFetch('/api/admin/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        welcomePopup: draftPopupConfig,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return showStatus('err', json.error || 'Could not update landing page popup.');
+    showStatus(
+      'ok',
+      draftPopupConfig.enabled
+        ? 'Landing page popup saved and enabled for website visitors.'
+        : 'Landing page popup saved (currently disabled).',
+    );
+    await syncAll();
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await authFetch('/api/admin/settings', {
@@ -756,14 +778,13 @@ export function AdminPage() {
           leadershipAuthor: { en: setLeaderAuthorEn, gu: setLeaderAuthorGu },
         },
         announcementTicker: draftTickerConfig,
-        welcomePopup: draftPopupConfig,
       }),
     });
     const json = await res.json();
     if (!res.ok) return showStatus('err', json.error || 'Could not update settings.');
     applySitePalette(setPaletteId);
     setPreviewPalette(null);
-    showStatus('ok', 'Website color palette, Google Maps location, announcement ticker, popup, and school settings saved.');
+    showStatus('ok', 'Website color palette, Google Maps location, announcement ticker, and school settings saved.');
     await syncAll();
   };
 
@@ -926,6 +947,7 @@ export function AdminPage() {
     { id: 'results', label: t('admin.tabs.results'), visible: true },
     { id: 'forms', label: t('admin.tabs.forms'), visible: true },
     { id: 'staff', label: t('admin.tabs.staff'), visible: true },
+    { id: 'popup', label: t('admin.tabs.popup'), visible: canPublish },
     { id: 'settings', label: t('admin.tabs.settings'), visible: canPublish },
     { id: 'users', label: t('admin.tabs.users'), visible: true },
     { id: 'inquiries', label: t('admin.tabs.inquiries'), visible: canPublish },
@@ -2632,218 +2654,23 @@ export function AdminPage() {
                 </div>
               </section>
 
-              {/* 2. Configurable Welcome Modal Pop-Up Box */}
-              <section className="space-y-5 rounded-md border border-line bg-surface-elevated p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-                  <div>
-                    <h2 className="font-serif text-xl font-semibold text-ink">
-                      Welcome Modal Pop-Up Box
-                    </h2>
-                    <p className="mt-1 text-xs text-ink-muted">
-                      Shown automatically when visitors open the website. Default mode displays an Image banner; can also be switched to a PDF or Word document notice.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPopupPreviewOpen(true)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface"
-                    >
-                      <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                      <span>Preview Popup</span>
-                    </button>
-                    <label className="inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-3 py-2 text-sm font-medium text-ink">
-                      <input
-                        type="checkbox"
-                        checked={popupEnabled}
-                        onChange={(e) => setPopupEnabled(e.target.checked)}
-                      />
-                      <span>Enable Popup</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Mode selector: Image (Default) vs Document Link (PDF/Word) */}
-                <div className="flex flex-wrap gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-ink">
-                    <input
-                      type="radio"
-                      name="popupContentType"
-                      checked={popupContentType === 'image'}
-                      onChange={() => setPopupContentType('image')}
-                    />
-                    <span>Image Banner (Default)</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-ink">
-                    <input
-                      type="radio"
-                      name="popupContentType"
-                      checked={popupContentType === 'document'}
-                      onChange={() => setPopupContentType('document')}
-                    />
-                    <span>Document Link (PDF / Word)</span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    value={popupTitleEn}
-                    onChange={(e) => setPopupTitleEn(e.target.value)}
-                    placeholder="Popup Heading (EN)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                  <input
-                    type="text"
-                    value={popupTitleGu}
-                    onChange={(e) => setPopupTitleGu(e.target.value)}
-                    placeholder="પોપ-અપ શીર્ષક (GU)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <textarea
-                    rows={2}
-                    value={popupDescEn}
-                    onChange={(e) => setPopupDescEn(e.target.value)}
-                    placeholder="Popup Message (EN)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                  <textarea
-                    rows={2}
-                    value={popupDescGu}
-                    onChange={(e) => setPopupDescGu(e.target.value)}
-                    placeholder="પોપ-અપ સંદેશ (GU)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                </div>
-
-                {/* Image Banner Configuration */}
-                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
-                  <p className="text-xs font-semibold text-ink">Banner Image (Image Mode)</p>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={popupImageUrl}
-                      onChange={(e) => setPopupImageUrl(e.target.value)}
-                      placeholder="/assets/school-media/annual-2026-highlight.jpg"
-                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
-                    />
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        if (e.target.value) setPopupImageUrl(e.target.value);
-                      }}
-                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
-                    >
-                      <option value="">Or pick from Gallery Photos...</option>
-                      {adminData.media
-                        .filter((m) => m.publicUrl)
-                        .slice(0, 20)
-                        .map((m) => (
-                          <option key={m.id} value={m.publicUrl || ''}>
-                            {m.caption.en.slice(0, 55)}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-ink-subtle">
-                      Or upload a custom banner photo (JPEG/PNG/WebP):
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void handlePopupAssetUpload(file, 'image');
-                      }}
-                      className="mt-1 text-xs text-ink-muted"
-                    />
-                  </div>
-                </div>
-
-                {/* Document Attachment Configuration (PDF / Word) */}
-                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
-                  <p className="text-xs font-semibold text-ink">
-                    Attached Document Link (PDF or Word — opens in new window)
+              {/* Landing Popup Shortcut Banner */}
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line bg-surface-elevated p-5">
+                <div>
+                  <h2 className="font-serif text-lg font-semibold text-ink">
+                    Landing Page Welcome Pop-Up
+                  </h2>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Enable or disable the home page modal popup, manage its banner image, PDF/Word attachment, and button link from the dedicated Landing Popup panel.
                   </p>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <input
-                      type="text"
-                      value={popupDocUrl}
-                      onChange={(e) => setPopupDocUrl(e.target.value)}
-                      placeholder="/assets/forms/admission-inquiry-2026-27.pdf"
-                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink sm:col-span-2"
-                    />
-                    <select
-                      value={popupDocType}
-                      onChange={(e) =>
-                        setPopupDocType(e.target.value as 'pdf' | 'word' | 'other')
-                      }
-                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
-                    >
-                      <option value="pdf">PDF Document</option>
-                      <option value="word">Word (.doc / .docx)</option>
-                      <option value="other">Other Document</option>
-                    </select>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={popupDocLabelEn}
-                      onChange={(e) => setPopupDocLabelEn(e.target.value)}
-                      placeholder="Document Label (EN)"
-                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
-                    />
-                    <input
-                      type="text"
-                      value={popupDocLabelGu}
-                      onChange={(e) => setPopupDocLabelGu(e.target.value)}
-                      placeholder="દસ્તાવેજનું નામ (GU)"
-                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-ink-subtle">
-                      Or upload a PDF / Word file directly:
-                    </label>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void handlePopupAssetUpload(file, 'document');
-                      }}
-                      className="mt-1 text-xs text-ink-muted"
-                    />
-                  </div>
                 </div>
-
-                {/* Optional CTA Button */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <input
-                    type="text"
-                    value={popupCtaLabelEn}
-                    onChange={(e) => setPopupCtaLabelEn(e.target.value)}
-                    placeholder="Button Text (EN)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-xs text-ink"
-                  />
-                  <input
-                    type="text"
-                    value={popupCtaLabelGu}
-                    onChange={(e) => setPopupCtaLabelGu(e.target.value)}
-                    placeholder="બટન ટેક્સ્ટ (GU)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-xs text-ink"
-                  />
-                  <input
-                    type="text"
-                    value={popupCtaUrl}
-                    onChange={(e) => setPopupCtaUrl(e.target.value)}
-                    placeholder="Button Link (e.g. /forms)"
-                    className="rounded-md border border-line-strong bg-canvas px-3 py-2 text-xs text-ink"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('popup')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-4 py-2 text-xs font-medium text-ink hover:bg-surface"
+                >
+                  <span>Open Landing Popup Panel →</span>
+                </button>
               </section>
 
               {/* 3. Official Contact Details & Leadership Welcome Message */}
@@ -3098,61 +2925,393 @@ export function AdminPage() {
             </div>
           )}
 
-          {/* INQUIRIES */}
-          {activeTab === 'inquiries' && canPublish && (
-            <div className="space-y-3">
-              {adminData.contactSubmissions.length === 0 ? (
-                <p className="rounded-md border border-line bg-surface-elevated p-8 text-center text-sm text-ink-muted">
-                  No contact form inquiries received yet.
-                </p>
-              ) : (
-                adminData.contactSubmissions.map((inq) => (
-                  <div
-                    key={inq.id}
-                    className="rounded-md border border-line bg-surface-elevated p-5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle tabular-nums">
-                      <span>
-                        {inq.senderName} ({inq.senderEmail}
-                        {inq.senderPhone ? `, ${inq.senderPhone}` : ''}) · {inq.createdAt.slice(0, 10)}
+          {/* LANDING POPUP (Dedicated Configuration Panel) */}
+          {activeTab === 'popup' && canPublish && (
+            <form onSubmit={handleSavePopup} className="space-y-6">
+              <section className="space-y-6 rounded-md border border-line bg-surface-elevated p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="font-serif text-xl font-semibold text-ink">
+                        Landing Page Welcome Pop-Up Configuration
+                      </h2>
+                      <span
+                        className={`rounded border px-2 py-0.5 text-xs font-semibold ${
+                          popupEnabled
+                            ? 'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'border-line-strong bg-surface text-ink-muted'
+                        }`}
+                      >
+                        {popupEnabled ? 'Enabled on Home Page' : 'Disabled'}
                       </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-accent">{inq.status}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleToggleInquiryStatus(
-                              inq.id,
-                              inq.status === 'reviewed' ? 'new' : 'reviewed',
-                            )
-                          }
-                          className="rounded border border-line-strong px-2 py-0.5 text-xs text-ink hover:bg-surface"
-                        >
-                          {inq.status === 'reviewed' ? 'Mark New' : 'Mark Reviewed'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setConfirmDelete({
-                              title: `${inq.senderName} — ${inq.subject}`,
-                              endpoint: `/api/admin/inquiries/${inq.id}`,
-                            })
-                          }
-                          aria-label={t('admin.delete')}
-                          className="p-1 text-ink-muted hover:text-red-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                    </div>
+                    <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-ink-muted">
+                      Control whether the modal popup appears when visitors open the home page, configure its banner image or PDF/Word attachment, and customize the action button link.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-3.5 py-2 text-sm font-medium text-ink">
+                      <input
+                        type="checkbox"
+                        checked={popupEnabled}
+                        onChange={(e) => setPopupEnabled(e.target.checked)}
+                      />
+                      <span>Enable Landing Popup</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPopupPreviewOpen(true)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                      <span>Preview Popup</span>
+                    </button>
+                    <button
+                      type="submit"
+                      className="min-h-[38px] rounded-md bg-accent px-4 py-2 text-xs font-medium text-accent-contrast hover:bg-accent-hover"
+                    >
+                      Save Popup Settings
+                    </button>
+                  </div>
+                </div>
+
+                {/* Display Mode */}
+                <div>
+                  <p className="text-xs font-semibold text-ink">Popup Layout Mode</p>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-ink">
+                      <input
+                        type="radio"
+                        name="popupContentType"
+                        checked={popupContentType === 'image'}
+                        onChange={() => setPopupContentType('image')}
+                      />
+                      <span>Image Banner (Default)</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-ink">
+                      <input
+                        type="radio"
+                        name="popupContentType"
+                        checked={popupContentType === 'document'}
+                        onChange={() => setPopupContentType('document')}
+                      />
+                      <span>Document Notice (PDF / Word)</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Bilingual Heading & Message */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-ink">Heading &amp; Message (English &amp; Gujarati)</p>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-medium text-ink-subtle">
+                        Popup Heading (English)
+                      </label>
+                      <input
+                        type="text"
+                        value={popupTitleEn}
+                        onChange={(e) => setPopupTitleEn(e.target.value)}
+                        placeholder="Popup Heading (EN)"
+                        className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-ink-subtle">
+                        પોપ-અપ શીર્ષક (Gujarati)
+                      </label>
+                      <input
+                        type="text"
+                        value={popupTitleGu}
+                        onChange={(e) => setPopupTitleGu(e.target.value)}
+                        placeholder="પોપ-અપ શીર્ષક (GU)"
+                        className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-medium text-ink-subtle">
+                        Popup Message (English)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={popupDescEn}
+                        onChange={(e) => setPopupDescEn(e.target.value)}
+                        placeholder="Popup Message (EN)"
+                        className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-ink-subtle">
+                        પોપ-અપ સંદેશ (Gujarati)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={popupDescGu}
+                        onChange={(e) => setPopupDescGu(e.target.value)}
+                        placeholder="પોપ-અપ સંદેશ (GU)"
+                        className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Banner Image Configuration */}
+                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-ink">
+                      Banner Image (Displayed in Image Mode)
+                    </p>
+                    {popupImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPopupImageUrl('')}
+                        className="text-xs text-ink-subtle underline hover:text-ink"
+                      >
+                        Clear Image
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={popupImageUrl}
+                      onChange={(e) => setPopupImageUrl(e.target.value)}
+                      placeholder="/assets/school-media/annual-2026-highlight.jpg or https://..."
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) setPopupImageUrl(e.target.value);
+                      }}
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    >
+                      <option value="">Or pick from Gallery Photos...</option>
+                      {adminData.media
+                        .filter((m) => m.publicUrl)
+                        .slice(0, 30)
+                        .map((m) => (
+                          <option key={m.id} value={m.publicUrl || ''}>
+                            {m.caption.en.slice(0, 60)}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  {popupImageUrl && (
+                    <div className="flex items-center gap-3 rounded border border-line bg-surface-elevated p-2.5">
+                      <img
+                        src={resolvePublicAssetUrl(popupImageUrl)}
+                        alt="Popup banner preview"
+                        className="h-20 w-32 rounded border border-line object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium text-ink">Current Banner Image</p>
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-ink-subtle">
+                          {popupImageUrl}
+                        </p>
                       </div>
                     </div>
-                    <p className="mt-1.5 font-serif text-base font-semibold text-ink">
-                      {inq.subject}
-                    </p>
-                    <p className="mt-1 text-sm text-ink-muted">{inq.message}</p>
+                  )}
+                  <div>
+                    <label className="block text-[11px] text-ink-subtle">
+                      Or upload a custom banner image (JPEG / PNG / WebP):
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handlePopupAssetUpload(file, 'image');
+                      }}
+                      className="mt-1 text-xs text-ink-muted"
+                    />
+                    {session.storageMode === 'r2_unconfigured' && (
+                      <p className="mt-1 text-[11px] text-ink-subtle">
+                        Note: Picking from Gallery Photos or pasting an image URL works right away. Direct file upload requires an optional Cloudflare R2 bucket (MEDIA_BUCKET).
+                      </p>
+                    )}
                   </div>
-                ))
-              )}
-            </div>
+                </div>
+
+                {/* Attached Document Configuration (PDF / Word / Link) */}
+                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-ink">
+                      Attached Document (PDF / Word / Circular — opens in new tab)
+                    </p>
+                    {popupDocUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPopupDocUrl('');
+                          setPopupDocLabelEn('');
+                          setPopupDocLabelGu('');
+                        }}
+                        className="text-xs text-ink-subtle underline hover:text-ink"
+                      >
+                        Remove Attachment
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={popupDocUrl}
+                      onChange={(e) => setPopupDocUrl(e.target.value)}
+                      placeholder="/assets/forms/admission-inquiry-2026-27.pdf or https://..."
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink sm:col-span-2"
+                    />
+                    <select
+                      value={popupDocType}
+                      onChange={(e) =>
+                        setPopupDocType(e.target.value as 'pdf' | 'word' | 'other')
+                      }
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    >
+                      <option value="pdf">PDF Document</option>
+                      <option value="word">Word (.doc / .docx)</option>
+                      <option value="other">Other File / Link</option>
+                    </select>
+                  </div>
+                  <div>
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const chosen = adminData.forms.find((f) => f.id === e.target.value);
+                        if (chosen) {
+                          setPopupDocUrl(chosen.fileUrl);
+                          setPopupDocType(chosen.fileType);
+                          setPopupDocLabelEn(chosen.title.en);
+                          setPopupDocLabelGu(chosen.title.gu);
+                        }
+                      }}
+                      className="w-full rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    >
+                      <option value="">Or attach an existing School Form / PDF...</option>
+                      {adminData.forms.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          [{f.fileType.toUpperCase()}] {f.title.en} ({f.academicYear})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={popupDocLabelEn}
+                      onChange={(e) => setPopupDocLabelEn(e.target.value)}
+                      placeholder="Document Label (EN)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                    <input
+                      type="text"
+                      value={popupDocLabelGu}
+                      onChange={(e) => setPopupDocLabelGu(e.target.value)}
+                      placeholder="દસ્તાવેજનું નામ (GU)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-ink-subtle">
+                      Or upload a PDF / Word file directly:
+                    </label>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handlePopupAssetUpload(file, 'document');
+                      }}
+                      className="mt-1 text-xs text-ink-muted"
+                    />
+                  </div>
+                </div>
+
+                {/* Action Button Link */}
+                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
+                  <p className="text-xs font-semibold text-ink">
+                    Action Button &amp; Destination Link
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={popupCtaLabelEn}
+                      onChange={(e) => setPopupCtaLabelEn(e.target.value)}
+                      placeholder="Button Text (EN)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                    <input
+                      type="text"
+                      value={popupCtaLabelGu}
+                      onChange={(e) => setPopupCtaLabelGu(e.target.value)}
+                      placeholder="બટન ટેક્સ્ટ (GU)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                    <input
+                      type="text"
+                      value={popupCtaUrl}
+                      onChange={(e) => setPopupCtaUrl(e.target.value)}
+                      placeholder="Link (e.g. /forms or https://...)"
+                      className="rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-xs text-ink"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="text-ink-subtle">Quick links:</span>
+                    {[
+                      { label: 'Forms', path: '/forms' },
+                      { label: 'Events', path: '/events' },
+                      { label: 'Notices', path: '/notices' },
+                      { label: 'Gallery', path: '/gallery' },
+                      { label: 'Results', path: '/results' },
+                      { label: 'Contact', path: '/contact' },
+                    ].map((quick) => (
+                      <button
+                        key={quick.path}
+                        type="button"
+                        onClick={() => setPopupCtaUrl(quick.path)}
+                        className="rounded border border-line-strong bg-surface-elevated px-2 py-0.5 text-ink-muted hover:text-ink"
+                      >
+                        {quick.label} ({quick.path})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setPopupPreviewOpen(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-4 py-2 text-sm font-medium text-ink hover:bg-surface"
+                  >
+                    <Eye className="h-4 w-4 text-accent" aria-hidden="true" />
+                    <span>Preview Popup</span>
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[40px] rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
+                  >
+                    Save Landing Popup
+                  </button>
+                </div>
+              </section>
+            </form>
+          )}
+
+          {/* INQUIRIES */}
+          {activeTab === 'inquiries' && canPublish && (
+            <InquiriesDataTable
+              inquiries={adminData.contactSubmissions}
+              schoolName={adminData.settings.name.en}
+              onToggleStatus={handleToggleInquiryStatus}
+              onRequestDelete={(inq) =>
+                setConfirmDelete({
+                  title: `${inq.senderName} — ${inq.subject}`,
+                  endpoint: `/api/admin/inquiries/${inq.id}`,
+                })
+              }
+            />
           )}
         </div>
       )}

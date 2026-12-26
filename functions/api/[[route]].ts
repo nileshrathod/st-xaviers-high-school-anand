@@ -2913,15 +2913,24 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
                   ? sanitizeBilingual(officeHoursObj, 200)
                   : null
                 : current.contact.officeHours,
-            phoneStatus: contact.phone
-              ? ('verified' as VerificationStatus)
-              : ('pending_school_confirmation' as VerificationStatus),
-            emailStatus: contact.email
-              ? ('verified' as VerificationStatus)
-              : ('pending_school_confirmation' as VerificationStatus),
-            officeHoursStatus: officeHoursObj?.en
-              ? ('verified' as VerificationStatus)
-              : ('pending_school_confirmation' as VerificationStatus),
+            phoneStatus:
+              contact.phone !== undefined
+                ? contact.phone
+                  ? ('verified' as VerificationStatus)
+                  : ('pending_school_confirmation' as VerificationStatus)
+                : current.contact.phoneStatus,
+            emailStatus:
+              contact.email !== undefined
+                ? contact.email
+                  ? ('verified' as VerificationStatus)
+                  : ('pending_school_confirmation' as VerificationStatus)
+                : current.contact.emailStatus,
+            officeHoursStatus:
+              contact.officeHours !== undefined
+                ? officeHoursObj?.en
+                  ? ('verified' as VerificationStatus)
+                  : ('pending_school_confirmation' as VerificationStatus)
+                : current.contact.officeHoursStatus,
           },
           identity: {
             ...current.identity,

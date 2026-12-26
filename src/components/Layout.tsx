@@ -219,17 +219,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {item.label}
                 </NavLink>
               ))}
-              <NavLink
-                to="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium ${
-                    isActive ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-surface'
-                  }`
-                }
-              >
-                {t('nav.admin')}
-              </NavLink>
             </nav>
           </div>
         )}
@@ -288,10 +277,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span className="font-mono tabular-nums text-ink-subtle">
               UDISE {data.settings.udiseCode}
             </span>
-            <span aria-hidden="true" className="text-line-strong">·</span>
-            <Link to="/admin" className="hover:text-ink">
-              {t('footer.adminLogin')}
-            </Link>
           </div>
         </div>
       </div>
