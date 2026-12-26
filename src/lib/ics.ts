@@ -26,6 +26,51 @@ function addOneDayIso(isoDate: string): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+function getEventStatusPrefix(evt: SchoolEvent, lang: Language): string {
+  if (evt.schoolStatus === 'closed' || evt.category === 'holiday' || evt.category === 'vacation') {
+    return lang === 'gu' ? '[શાળા બંધ] ' : '[School Closed] ';
+  }
+  if (evt.schoolStatus === 'half_day') {
+    return lang === 'gu' ? '[અડધો દિવસ] ' : '[Half Day] ';
+  }
+  return '';
+}
+
+/**
+ * Generates a direct Google Calendar deep link that opens natively in the
+ * Google Calendar app on Android phones (and Google Calendar web on desktop/iOS).
+ */
+export function buildGoogleCalendarUrl(evt: SchoolEvent, lang: Language): string {
+  const title = `${getEventStatusPrefix(evt, lang)}${resolveBilingual(evt.title, lang).text}`;
+  const desc = resolveBilingual(evt.description, lang).text;
+  const venue = resolveBilingual(evt.venue, lang).text;
+  const effectiveEndDate =
+    evt.endDate && evt.endDate >= evt.eventDate ? evt.endDate : evt.eventDate;
+
+  let datesParam: string;
+  if (evt.startTime && effectiveEndDate === evt.eventDate) {
+    const startDt = formatIcsDate(evt.eventDate, evt.startTime);
+    const endDt = evt.endTime
+      ? formatIcsDate(evt.eventDate, evt.endTime)
+      : formatIcsDate(evt.eventDate, evt.startTime);
+    datesParam = `${startDt}/${endDt}`;
+  } else {
+    // Google Calendar all-day/multi-day events use exclusive end date (YYYYMMDD/YYYYMMDD)
+    datesParam = `${formatIcsDate(evt.eventDate)}/${formatIcsDate(addOneDayIso(effectiveEndDate))}`;
+  }
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: datesParam,
+    ctz: 'Asia/Kolkata',
+  });
+  if (desc) params.set('details', desc);
+  if (venue) params.set('location', venue);
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 export function buildEventsIcs(events: SchoolEvent[], lang: Language): string {
   const lines: string[] = [
     'BEGIN:VCALENDAR',
@@ -41,17 +86,7 @@ export function buildEventsIcs(events: SchoolEvent[], lang: Language): string {
 
   for (const evt of events) {
     const baseTitle = resolveBilingual(evt.title, lang).text;
-    const statusPrefix =
-      evt.schoolStatus === 'closed' || evt.category === 'holiday' || evt.category === 'vacation'
-        ? lang === 'gu'
-          ? '[શાળા બંધ] '
-          : '[School Closed] '
-        : evt.schoolStatus === 'half_day'
-          ? lang === 'gu'
-            ? '[અડધો દિવસ] '
-            : '[Half Day] '
-          : '';
-    const title = `${statusPrefix}${baseTitle}`;
+    const title = `${getEventStatusPrefix(evt, lang)}${baseTitle}`;
     const desc = resolveBilingual(evt.description, lang).text;
     const venue = resolveBilingual(evt.venue, lang).text;
     const effectiveEndDate =
@@ -95,4 +130,9 @@ export function downloadEventsIcs(
   anchor.click();
   document.body.removeChild(anchor);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadSingleEventIcs(evt: SchoolEvent, lang: Language) {
+  const safeSlug = (evt.slug || evt.id).replace(/[^a-zA-Z0-9_-]/g, '-');
+  downloadEventsIcs([evt], lang, `st-xaviers-${safeSlug}.ics`);
 }

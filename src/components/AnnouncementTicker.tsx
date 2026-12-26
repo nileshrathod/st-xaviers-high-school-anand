@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Megaphone } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { resolvePublicAssetUrl } from '../lib/assets';
@@ -34,7 +34,6 @@ export function AnnouncementTicker({ overrideConfig, previewMode = false }: Anno
     return null;
   }
 
-  const labelText = resolveBilingual(config.label, language).text.trim();
   const messageText = resolveBilingual(config.message, language).text.trim();
   if (!messageText) {
     return null;
@@ -51,8 +50,8 @@ export function AnnouncementTicker({ overrideConfig, previewMode = false }: Anno
 
   const linkUrl = config.linkUrl?.trim() || null;
 
-  const tickerContent = (
-    <span className="inline-flex items-center gap-8 pr-12 font-medium tracking-wide">
+  const tickerSegment = (
+    <span className="inline-flex shrink-0 items-center gap-8 pr-10 font-medium tracking-wide">
       <span>{messageText}</span>
       <span aria-hidden="true" className="opacity-60">
         ★
@@ -72,27 +71,22 @@ export function AnnouncementTicker({ overrideConfig, previewMode = false }: Anno
   return (
     <div
       role="region"
-      aria-label={labelText || 'School announcement'}
+      aria-label="School announcement"
       style={{ backgroundColor: bgColor, color: fgColor }}
-      className={`border-b border-black/15 shadow-xs ${previewMode ? 'rounded-md overflow-hidden' : ''}`}
+      className={`w-full max-w-full overflow-hidden border-b border-black/15 shadow-xs ${
+        previewMode ? 'rounded-md' : ''
+      }`}
     >
-      <div className="mx-auto flex max-w-7xl items-stretch">
-        {labelText && (
-          <div className="z-10 flex shrink-0 items-center gap-2 border-r border-white/25 bg-black/20 px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider sm:px-4">
-            <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">{labelText}</span>
-          </div>
-        )}
-
-        <div className="sx-ticker-wrap flex flex-1 items-center py-2">
+      <div className="mx-auto flex w-full max-w-7xl items-stretch overflow-hidden">
+        <div className="sx-ticker-wrap relative min-w-0 flex-1 overflow-hidden py-2.5">
           {linkUrl && isSafeInternalRoute(linkUrl) ? (
             <Link
               to={linkUrl}
               className="sx-ticker-track items-center hover:underline focus:underline"
               style={trackStyle}
             >
-              {tickerContent}
-              {tickerContent}
+              {tickerSegment}
+              {tickerSegment}
             </Link>
           ) : linkUrl && isSafeExternalOrFileUrl(linkUrl) ? (
             <a
@@ -102,24 +96,24 @@ export function AnnouncementTicker({ overrideConfig, previewMode = false }: Anno
               className="sx-ticker-track items-center hover:underline focus:underline"
               style={trackStyle}
             >
-              {tickerContent}
-              {tickerContent}
+              {tickerSegment}
+              {tickerSegment}
             </a>
           ) : (
             <div className="sx-ticker-track items-center" style={trackStyle}>
-              {tickerContent}
-              {tickerContent}
+              {tickerSegment}
+              {tickerSegment}
             </div>
           )}
         </div>
 
         {linkUrl && (isSafeInternalRoute(linkUrl) || isSafeExternalOrFileUrl(linkUrl)) && (
-          <div className="hidden shrink-0 items-center border-l border-white/25 bg-black/15 px-3 sm:flex">
+          <div className="z-10 hidden shrink-0 items-center border-l border-white/25 bg-black/15 px-3 sm:flex">
             {isSafeInternalRoute(linkUrl) ? (
               <Link
                 to={linkUrl}
                 className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-                aria-label={labelText || 'Open announcement link'}
+                aria-label="Open announcement link"
               >
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
@@ -129,7 +123,7 @@ export function AnnouncementTicker({ overrideConfig, previewMode = false }: Anno
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-                aria-label={labelText || 'Open announcement link'}
+                aria-label="Open announcement link"
               >
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>

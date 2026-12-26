@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Download, ExternalLink } from 'lucide-react';
 import { MediaFrame } from '../components/MediaFrame';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { formatSchoolDate, isValidSafeUrl, resolveBilingual } from '../lib/bilingual';
+import { buildGoogleCalendarUrl, downloadSingleEventIcs } from '../lib/ics';
 import { NotFoundPage } from './NotFoundPage';
 
 export function EventDetailPage() {
@@ -122,6 +123,27 @@ export function EventDetailPage() {
         <p className="mt-3 text-sm text-ink-muted">
           <strong className="font-medium text-ink">{t('events.venue')}:</strong> {venueRes.text}
         </p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <a
+            href={buildGoogleCalendarUrl(evt, language)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-medium text-accent-contrast transition-colors hover:bg-accent-hover"
+          >
+            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+            <span>{t('calendar.addGoogleCalendar')}</span>
+            <ExternalLink className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+          </a>
+          <button
+            type="button"
+            onClick={() => downloadSingleEventIcs(evt, language)}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-md border border-line-strong bg-surface-elevated px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface"
+          >
+            <Download className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>{t('calendar.addAppleIcs')}</span>
+          </button>
+        </div>
       </header>
 
       <div className="mt-8">

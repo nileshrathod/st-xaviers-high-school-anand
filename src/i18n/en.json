@@ -30,7 +30,11 @@
     "themeLabel": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "themeSystem": "System"
+    "themeSystem": "System",
+    "layoutStandard": "Standard",
+    "layoutWide": "Wide",
+    "switchToWideLayout": "Switch to Wide full-page layout",
+    "switchToStandardLayout": "Switch to Standard centered layout"
   },
   "home": {
     "heroKicker": "Gamdi-Anand, Gujarat · UDISE 24150101609 · Est. 1948 (directory)",
@@ -134,7 +138,10 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today",
-    "downloadIcs": "Download .ics calendar",
+    "downloadIcs": "Download Full Calendar (.ics)",
+    "addGoogleCalendar": "Add to Google Calendar (Android)",
+    "addGoogleShort": "Google Calendar",
+    "addAppleIcs": "Apple / Outlook (.ics)",
     "filterAll": "All Schedule",
     "filterEvents": "School Events",
     "filterHolidays": "Holidays & Leaves",

@@ -432,12 +432,12 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="rounded-md border border-line bg-surface-elevated p-6">
+            <div className="overflow-hidden rounded-md border border-line bg-surface-elevated p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-serif text-xl font-semibold text-ink">
                   {t('home.videosHeading')}
                 </h2>
-                <Youtube className="h-5 w-5 text-heritage" aria-hidden="true" />
+                <Youtube className="h-5 w-5 shrink-0 text-heritage" aria-hidden="true" />
               </div>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 {t('videos.pageSubtitle')}
@@ -446,10 +446,13 @@ export function HomePage() {
                 {videos.slice(0, 3).map((v) => {
                   const parsed = parseYouTubeInput(v.youtubeUrl);
                   return (
-                    <li key={v.id} className="flex items-center gap-3 py-3">
+                    <li key={v.id} className="flex min-w-0 items-center gap-3 py-3">
                       {parsed.valid && parsed.thumbnailUrl && (
-                        <Link
-                          to="/videos"
+                        <a
+                          href={v.youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={resolveBilingual(v.title, language).text}
                           className="relative h-14 w-24 shrink-0 overflow-hidden rounded bg-black"
                         >
                           <img
@@ -459,22 +462,27 @@ export function HomePage() {
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"
                           />
-                          <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/35 transition-colors hover:bg-black/20">
                             <Play className="h-4 w-4 text-white" aria-hidden="true" />
                           </span>
-                        </Link>
+                        </a>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <Link to="/videos" className="line-clamp-2 font-medium text-ink hover:text-accent">
-                          {resolveBilingual(v.title, language).text}
-                        </Link>
+                      <div className="min-w-0 flex-1 overflow-hidden">
                         <a
                           href={v.youtubeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                          className="line-clamp-2 block font-medium text-ink hover:text-accent"
                         >
-                          <span className="truncate">{v.channelName}</span>
+                          {resolveBilingual(v.title, language).text}
+                        </a>
+                        <a
+                          href={v.channelUrl || settings.socialLinks.youtubePrimary}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 flex max-w-full items-center gap-1 text-xs font-medium text-accent hover:underline"
+                        >
+                          <span className="min-w-0 truncate">{v.channelName}</span>
                           <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                         </a>
                       </div>

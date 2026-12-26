@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Maximize2, Menu, Minimize2, Moon, Sun, X } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -10,7 +10,7 @@ import { WelcomePopupModal } from './WelcomePopupModal';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { language, setLanguage, t } = useLanguage();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { resolvedTheme, toggleTheme, layoutWidth, toggleLayoutWidth } = useTheme();
   const { data } = useSiteData();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -41,7 +41,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isDraftPortal = data.settings.identity.officialEndorsementStatus !== 'officially_endorsed';
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-canvas text-ink">
       <a href="#main-content" className="skip-link">
         {t('site.skipToMain')}
       </a>
@@ -122,6 +122,40 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 ગુજરાતી
               </button>
             </div>
+
+            {/* Desktop Layout Width Toggle: Standard vs Wide */}
+            <button
+              type="button"
+              onClick={toggleLayoutWidth}
+              aria-pressed={layoutWidth === 'wide'}
+              aria-label={
+                layoutWidth === 'wide'
+                  ? t('nav.switchToStandardLayout')
+                  : t('nav.switchToWideLayout')
+              }
+              title={
+                layoutWidth === 'wide'
+                  ? t('nav.switchToStandardLayout')
+                  : t('nav.switchToWideLayout')
+              }
+              className={`hidden h-10 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors lg:inline-flex ${
+                layoutWidth === 'wide'
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
+              }`}
+            >
+              {layoutWidth === 'wide' ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('nav.layoutStandard')}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('nav.layoutWide')}</span>
+                </>
+              )}
+            </button>
 
             {/* Theme toggle */}
             <button

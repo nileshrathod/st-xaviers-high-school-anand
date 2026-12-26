@@ -452,6 +452,7 @@
     background-color: var(--sx-canvas);
     color: var(--sx-ink);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   html[lang="gu"] {
@@ -474,6 +475,7 @@
     background-color: var(--sx-canvas);
     color: var(--sx-ink);
     font-feature-settings: "kern" 1, "liga" 1;
+    overflow-x: clip;
   }
 
   .dark body {
@@ -488,6 +490,17 @@
     outline: 2px solid var(--sx-accent);
     outline-offset: 2px;
   }
+}
+
+/* Desktop Layout Width Toggle: Standard (centered) vs Wide (full-page) */
+:root[data-layout="wide"] .max-w-6xl,
+:root[data-layout="wide"] .max-w-5xl,
+:root[data-layout="wide"] .max-w-7xl {
+  max-width: min(96vw, 1760px);
+}
+
+:root[data-layout="wide"] .max-w-4xl {
+  max-width: min(92vw, 1440px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -532,10 +545,17 @@
   }
 }
 
+.sx-ticker-wrap {
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
 .sx-ticker-track {
   display: inline-flex;
   width: max-content;
   white-space: nowrap;
+  will-change: transform;
   animation: sx-ticker-marquee var(--sx-ticker-duration, 28s) linear infinite;
 }
 

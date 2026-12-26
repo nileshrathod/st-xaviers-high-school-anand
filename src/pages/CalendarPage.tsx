@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Download, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { formatSchoolDate, resolveBilingual } from '../lib/bilingual';
 import { SchoolDayStatus, SchoolEvent } from '../types/content';
-import { downloadEventsIcs } from '../lib/ics';
+import { buildGoogleCalendarUrl, downloadEventsIcs, downloadSingleEventIcs } from '../lib/ics';
 
 type CalendarFilterMode = 'all' | 'events' | 'holidays' | 'vacations';
 
@@ -462,6 +462,26 @@ export function CalendarPage() {
                           <p className="mt-1 text-sm text-ink-muted">
                             {resolveBilingual(evt.venue, language).text}
                           </p>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <a
+                              href={buildGoogleCalendarUrl(evt, language)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-accent-contrast"
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t('calendar.addGoogleCalendar')}</span>
+                              <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => downloadSingleEventIcs(evt, language)}
+                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface"
+                            >
+                              <Download className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                              <span>{t('calendar.addAppleIcs')}</span>
+                            </button>
+                          </div>
                         </li>
                       );
                     })}
@@ -514,6 +534,26 @@ export function CalendarPage() {
                       <p className="mt-0.5 font-mono text-[11px] tabular-nums text-ink-subtle">
                         {formatDateRangeLabel(evt)}
                       </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <a
+                          href={buildGoogleCalendarUrl(evt, language)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                        >
+                          <CalendarPlus className="h-3 w-3" aria-hidden="true" />
+                          <span>{t('calendar.addGoogleShort')}</span>
+                        </a>
+                        <span aria-hidden="true" className="text-line-strong">·</span>
+                        <button
+                          type="button"
+                          onClick={() => downloadSingleEventIcs(evt, language)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-ink hover:underline"
+                        >
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                          <span>.ics</span>
+                        </button>
+                      </div>
                     </li>
                   );
                 })}
@@ -540,6 +580,26 @@ export function CalendarPage() {
                     >
                       {resolveBilingual(evt.title, language).text}
                     </Link>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <a
+                        href={buildGoogleCalendarUrl(evt, language)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                      >
+                        <CalendarPlus className="h-3 w-3" aria-hidden="true" />
+                        <span>{t('calendar.addGoogleShort')}</span>
+                      </a>
+                      <span aria-hidden="true" className="text-line-strong">·</span>
+                      <button
+                        type="button"
+                        onClick={() => downloadSingleEventIcs(evt, language)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-ink hover:underline"
+                      >
+                        <Download className="h-3 w-3" aria-hidden="true" />
+                        <span>.ics</span>
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -125,8 +125,8 @@ export const INITIAL_SCHOOL_SETTINGS: SchoolSettings = {
   announcementTicker: {
     enabled: true,
     label: {
-      en: 'Latest News',
-      gu: 'તાજા સમાચાર',
+      en: '',
+      gu: '',
     },
     message: {
       en: 'Admissions Open for Academic Year 2026–27 · Scholarship 2026 & Competition Forms are now available in the Forms section · Watch Umangotsav 2026 Highlights in our Photo & Video Gallery!',

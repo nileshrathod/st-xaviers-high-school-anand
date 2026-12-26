@@ -30,7 +30,11 @@
     "themeLabel": "થીમ",
     "themeLight": "લાઇટ",
     "themeDark": "ડાર્ક",
-    "themeSystem": "સિસ્ટમ"
+    "themeSystem": "સિસ્ટમ",
+    "layoutStandard": "સામાન્ય",
+    "layoutWide": "વિશાળ",
+    "switchToWideLayout": "વિશાળ (ફુલ-પેજ) લેઆઉટ પર જાઓ",
+    "switchToStandardLayout": "સામાન્ય સેન્ટર્ડ લેઆઉટ પર જાઓ"
   },
   "home": {
     "heroKicker": "ગામડી-આણંદ, ગુજરાત · UDISE 24150101609 · સ્થાપના ૧૯૪૮ (ડિરેક્ટરી મુજબ)",
@@ -134,7 +138,10 @@
     "previousMonth": "પાછલો મહિનો",
     "nextMonth": "આગામી મહિનો",
     "today": "આજે",
-    "downloadIcs": ".ics કેલેન્ડર ડાઉનલોડ કરો",
+    "downloadIcs": "સંપૂર્ણ કેલેન્ડર (.ics) ડાઉનલોડ",
+    "addGoogleCalendar": "ગૂગલ કેલેન્ડરમાં ઉમેરો (Android)",
+    "addGoogleShort": "ગૂગલ કેલેન્ડર",
+    "addAppleIcs": "Apple / Outlook (.ics)",
     "filterAll": "સંપૂર્ણ સમયપત્રક",
     "filterEvents": "શાળા કાર્યક્રમો",
     "filterHolidays": "જાહેર રજાઓ",

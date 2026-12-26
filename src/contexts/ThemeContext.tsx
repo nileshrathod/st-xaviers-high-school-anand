@@ -4,16 +4,22 @@ import { ThemeMode, ThemePaletteId, ThemePreference } from '../types/content';
 
 const STORAGE_KEY = 'sxhs_theme_preference';
 const PALETTE_STORAGE_KEY = 'sxhs_theme_palette_id';
+const LAYOUT_WIDTH_KEY = 'sxhs_layout_width';
+
+export type LayoutWidthMode = 'standard' | 'wide';
 
 interface ThemeContextValue {
   preference: ThemePreference;
   resolvedTheme: ThemeMode;
   paletteId: ThemePaletteId;
   activePaletteId: ThemePaletteId;
+  layoutWidth: LayoutWidthMode;
   setThemePreference: (pref: ThemePreference) => void;
   toggleTheme: () => void;
   applySitePalette: (palette: ThemePaletteId) => void;
   setPreviewPalette: (palette: ThemePaletteId | null) => void;
+  setLayoutWidth: (mode: LayoutWidthMode) => void;
+  toggleLayoutWidth: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -49,11 +55,25 @@ function getInitialPalette(): ThemePaletteId {
   return DEFAULT_PALETTE_ID;
 }
 
+function getInitialLayoutWidth(): LayoutWidthMode {
+  if (typeof window === 'undefined') return 'standard';
+  try {
+    const stored = window.localStorage.getItem(LAYOUT_WIDTH_KEY);
+    if (stored === 'wide' || stored === 'standard') {
+      return stored;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'standard';
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(getInitialPreference);
   const [systemTheme, setSystemTheme] = useState<ThemeMode>(getSystemTheme);
   const [paletteId, setPaletteId] = useState<ThemePaletteId>(getInitialPalette);
   const [previewPaletteId, setPreviewPaletteId] = useState<ThemePaletteId | null>(null);
+  const [layoutWidth, setLayoutWidthState] = useState<LayoutWidthMode>(getInitialLayoutWidth);
 
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -80,6 +100,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute('data-palette', activePaletteId);
   }, [activePaletteId]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-layout', layoutWidth);
+  }, [layoutWidth]);
 
   const setThemePreference = useCallback((pref: ThemePreference) => {
     setPreferenceState(pref);
@@ -119,26 +143,45 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setLayoutWidth = useCallback((mode: LayoutWidthMode) => {
+    setLayoutWidthState(mode);
+    try {
+      window.localStorage.setItem(LAYOUT_WIDTH_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleLayoutWidth = useCallback(() => {
+    setLayoutWidth(layoutWidth === 'wide' ? 'standard' : 'wide');
+  }, [layoutWidth, setLayoutWidth]);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       preference,
       resolvedTheme,
       paletteId,
       activePaletteId,
+      layoutWidth,
       setThemePreference,
       toggleTheme,
       applySitePalette,
       setPreviewPalette,
+      setLayoutWidth,
+      toggleLayoutWidth,
     }),
     [
       preference,
       resolvedTheme,
       paletteId,
       activePaletteId,
+      layoutWidth,
       setThemePreference,
       toggleTheme,
       applySitePalette,
       setPreviewPalette,
+      setLayoutWidth,
+      toggleLayoutWidth,
     ],
   );
 
