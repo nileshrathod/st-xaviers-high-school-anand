@@ -803,10 +803,26 @@ export function AdminPage() {
           </h1>
 
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            {session.setupRequired ? t('admin.setupDescription') : t('admin.devEnvironmentBanner')}
+            {session.authDisabledReason
+              ? session.authDisabledReason
+              : session.setupRequired
+                ? t('admin.setupDescription')
+                : session.databaseMode === 'cloudflare_d1'
+                  ? 'Connected to Cloudflare D1 CMS API. Sign in with your verified administrator account.'
+                  : t('admin.devEnvironmentBanner')}
           </p>
 
-          <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
+          {session.authDisabledReason ? (
+            <div
+              role="alert"
+              className="mt-6 rounded-md border border-heritage/40 bg-heritage-soft px-4 py-3 text-xs leading-relaxed text-ink"
+            >
+              Configure <code className="font-mono">SESSION_SECRET</code> and{' '}
+              <code className="font-mono">ADMIN_SUPER_PASSWORD</code> (or Cloudflare Access) in
+              Cloudflare Pages Settings → Environment Variables, then redeploy to enable admin login.
+            </div>
+          ) : (
+            <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
             {session.setupRequired && (
               <div>
                 <label htmlFor="admin-name" className="block text-sm font-medium text-ink">
@@ -873,6 +889,7 @@ export function AdminPage() {
               {session.setupRequired ? t('admin.createAdminButton') : t('admin.signInButton')}
             </button>
           </form>
+          )}
         </div>
       </div>
     );
@@ -925,7 +942,11 @@ export function AdminPage() {
       {/* Environment & Role Transparency Notice */}
       <div className="mt-5 space-y-2">
         <p className="rounded-md border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
-          {t('admin.devEnvironmentBanner')}
+          {session.databaseMode === 'cloudflare_d1'
+            ? session.storageMode === 'cloudflare_r2'
+              ? 'Production CMS active on Cloudflare D1 with Cloudflare R2 media storage.'
+              : 'Production CMS active on Cloudflare D1 (R2 media bucket not yet configured — events, notices, albums, YouTube videos, board results, settings, staff, and URL-linked forms save directly to D1; direct file uploads require R2).'
+            : t('admin.devEnvironmentBanner')}
         </p>
         {!canPublish && (
           <p className="rounded-md border border-heritage/40 bg-heritage-soft px-4 py-3 text-xs text-ink">

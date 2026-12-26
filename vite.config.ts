@@ -26,14 +26,18 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          // GitHub Pages SPA fallback: serve index.html on direct route refreshes
-          const indexHtml = path.resolve(distDir, 'index.html');
-          const fallback404 = path.resolve(distDir, '404.html');
-          if (fs.existsSync(indexHtml)) {
-            fs.copyFileSync(indexHtml, fallback404);
+          // GitHub Pages SPA fallback: serve index.html on direct route refreshes.
+          // Skip on Cloudflare Pages (CF_PAGES=1) so Cloudflare uses native 200-OK SPA routing
+          // instead of returning HTTP 404 status for client-side routes.
+          if (process.env.CF_PAGES !== '1') {
+            const indexHtml = path.resolve(distDir, 'index.html');
+            const fallback404 = path.resolve(distDir, '404.html');
+            if (fs.existsSync(indexHtml)) {
+              fs.copyFileSync(indexHtml, fallback404);
+            }
+            // Prevent GitHub Pages Jekyll processing on static assets
+            fs.writeFileSync(path.resolve(distDir, '.nojekyll'), '');
           }
-          // Prevent GitHub Pages Jekyll processing on static assets
-          fs.writeFileSync(path.resolve(distDir, '.nojekyll'), '');
         },
       },
     ],

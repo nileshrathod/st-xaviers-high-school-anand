@@ -31,35 +31,36 @@ npm install -g wrangler
 wrangler login
 ```
 
-### Step C: Create D1 Database & Apply Schema
+### Step C: Apply D1 Schema Migrations (`sxhs-gamdi-db`)
+`wrangler.toml` is configured with `binding = "DB"`, `database_name = "sxhs-gamdi-db"`, and `migrations_dir = "migrations"`. Apply the existing schema migration (`migrations/0001_initial_schema.sql`) to your remote D1 database:
 ```bash
-wrangler d1 create sxhs-gamdi-db
-```
-Copy the returned `database_id` into `wrangler.toml`, then apply migrations:
-```bash
-wrangler d1 migrations apply sxhs-gamdi-db --remote
+npx wrangler d1 migrations apply sxhs-gamdi-db --remote
 ```
 
-### Step D: Create Private R2 Bucket for School Media
+### Step D: Optional — Create Private R2 Bucket for Direct File Uploads
+R2 is **optional for the initial deployment**. Without R2, the public site, all bundled campus/event photographs, bundled PDF forms, YouTube videos, and all D1-backed CMS tabs (events, notices, albums, videos, board results, settings, staff, inquiries, URL-linked forms) work normally.
+
+When you later want direct binary photo/PDF uploads from `/admin`:
 ```bash
-wrangler r2 bucket create sxhs-gamdi-media
+npx wrangler r2 bucket create sxhs-gamdi-media
 ```
-1. Keep public bucket listing **disabled** so unpublished/pending media can never be enumerated.
-2. Organize objects strictly under these prefixes (enforced automatically by `server/storageAdapter.ts`):
+1. Uncomment the `[[r2_buckets]]` section in `wrangler.toml` and attach `MEDIA_BUCKET` → `sxhs-gamdi-media` in Cloudflare Pages Bindings.
+2. Keep public bucket listing **disabled** so unpublished/pending media can never be enumerated.
+3. Organize objects strictly under these prefixes (enforced automatically by `cloudflare/media.ts` and `server/storageAdapter.ts`):
    - `school-media/campus/original/` and `school-media/campus/optimized/`
    - `school-media/events/<YYYY>/<category>/original/` and `.../optimized/`
    - `school-media/staff/original/` and `.../optimized/`
-3. Approved images are served exclusively through the Worker route `/api/media/:id` (or a dedicated public-only bucket/custom domain populated only on approval).
+4. Approved images are served exclusively through `/api/media/:id`.
 
 ### Step E: Deploy to Cloudflare Pages
 ```bash
 npm run build
-wrangler pages deploy dist --project-name=st-xaviers-gamdi-anand
+npx wrangler pages deploy dist --project-name=st-xaviers-gamdi-anand
 ```
-Or connect the school's GitHub repository directly inside **Cloudflare Dashboard → Workers & Pages → Create Application → Pages** with:
+Or connect the GitHub repository directly inside **Cloudflare Dashboard → Workers & Pages → Create Application → Pages** with:
 - **Build command:** `npm run build`
 - **Build output directory:** `dist`
-- **Bindings:** Attach `DB` → `sxhs-gamdi-db` and `MEDIA_BUCKET` → `sxhs-gamdi-media`.
+- **Bindings:** Attach D1 binding `DB` → `sxhs-gamdi-db` (`MEDIA_BUCKET` is optional until R2 is enabled).
 
 ---
 

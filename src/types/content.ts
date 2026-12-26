@@ -355,8 +355,9 @@ export interface AuthSessionState {
   user: AdminUserPublic | null;
   setupRequired: boolean;
   envPasscodeConfigured: boolean;
-  storageMode: 'local_dev' | 'cloudflare_r2';
+  storageMode: 'local_dev' | 'cloudflare_r2' | 'r2_unconfigured';
   databaseMode: 'local_json_dev' | 'cloudflare_d1';
+  authDisabledReason?: string | null;
 }
 
 export interface PublicSitePayload {
