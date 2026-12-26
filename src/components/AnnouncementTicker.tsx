@@ -27,8 +27,12 @@ function isSafeExternalOrFileUrl(url: string): boolean {
 
 export function AnnouncementTicker({ overrideConfig, previewMode = false }: AnnouncementTickerProps) {
   const { language } = useLanguage();
-  const { data } = useSiteData();
+  const { data, loading } = useSiteData();
   const config = overrideConfig ?? data.settings.announcementTicker;
+
+  if (!previewMode && !overrideConfig && loading) {
+    return null;
+  }
 
   if (!config || (!config.enabled && !previewMode)) {
     return null;

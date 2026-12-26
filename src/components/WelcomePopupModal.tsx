@@ -34,15 +34,21 @@ export function WelcomePopupModal({
   onCloseOverride,
 }: WelcomePopupModalProps) {
   const { language, t } = useLanguage();
-  const { data } = useSiteData();
+  const { data, loading } = useSiteData();
   const location = useLocation();
   const config = overrideConfig ?? data.settings.welcomePopup;
+  const isWaitingForLiveConfig = !forceOpen && !overrideConfig && loading;
 
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     if (forceOpen) {
       setIsOpen(true);
+      return;
+    }
+
+    if (isWaitingForLiveConfig) {
+      setIsOpen(false);
       return;
     }
 
@@ -64,7 +70,7 @@ export function WelcomePopupModal({
     } catch {
       setIsOpen(true);
     }
-  }, [config?.enabled, forceOpen, location.pathname]);
+  }, [config?.enabled, forceOpen, isWaitingForLiveConfig, location.pathname]);
 
   const handleClose = () => {
     setIsOpen(false);
@@ -89,7 +95,7 @@ export function WelcomePopupModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
-  if (!isOpen || !config) {
+  if (isWaitingForLiveConfig || !isOpen || !config) {
     return null;
   }
 
