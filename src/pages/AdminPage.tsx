@@ -59,6 +59,7 @@ type AdminTab =
   | 'results'
   | 'forms'
   | 'staff'
+  | 'marquee'
   | 'popup'
   | 'settings'
   | 'users'
@@ -735,6 +736,26 @@ export function AdminPage() {
     ctaUrl: popupCtaUrl.trim() || null,
   };
 
+  const handleSaveMarquee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await authFetch('/api/admin/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        announcementTicker: draftTickerConfig,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return showStatus('err', json.error || 'Could not update marquee bar.');
+    showStatus(
+      'ok',
+      draftTickerConfig.enabled
+        ? 'Marquee bar saved and enabled on the home page.'
+        : 'Marquee bar saved (currently disabled).',
+    );
+    await syncAll();
+  };
+
   const handleSavePopup = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await authFetch('/api/admin/settings', {
@@ -777,14 +798,13 @@ export function AdminPage() {
           leadershipMessage: { en: setLeaderMsgEn, gu: setLeaderMsgGu },
           leadershipAuthor: { en: setLeaderAuthorEn, gu: setLeaderAuthorGu },
         },
-        announcementTicker: draftTickerConfig,
       }),
     });
     const json = await res.json();
     if (!res.ok) return showStatus('err', json.error || 'Could not update settings.');
     applySitePalette(setPaletteId);
     setPreviewPalette(null);
-    showStatus('ok', 'Website color palette, Google Maps location, announcement ticker, and school settings saved.');
+    showStatus('ok', 'Website color palette, Google Maps location, and school settings saved.');
     await syncAll();
   };
 
@@ -947,6 +967,7 @@ export function AdminPage() {
     { id: 'results', label: t('admin.tabs.results'), visible: true },
     { id: 'forms', label: t('admin.tabs.forms'), visible: true },
     { id: 'staff', label: t('admin.tabs.staff'), visible: true },
+    { id: 'marquee', label: t('admin.tabs.marquee'), visible: canPublish },
     { id: 'popup', label: t('admin.tabs.popup'), visible: canPublish },
     { id: 'settings', label: t('admin.tabs.settings'), visible: canPublish },
     { id: 'users', label: t('admin.tabs.users'), visible: true },
@@ -2432,226 +2453,23 @@ export function AdminPage() {
                 </div>
               </section>
 
-              {/* 1. Home Page Colorful News Scrolling Ticker Bar */}
-              <section className="space-y-5 rounded-md border border-line bg-surface-elevated p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-                  <div>
-                    <h2 className="font-serif text-xl font-semibold text-ink">
-                      Home Page Announcement Ticker Bar
-                    </h2>
-                    <p className="mt-1 text-xs text-ink-muted">
-                      Configure a colorful scrolling announcement bar on the home page (e.g. Admissions Open, Exam Schedule, Holiday Notice).
-                    </p>
-                  </div>
-                  <label className="inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-3 py-2 text-sm font-medium text-ink">
-                    <input
-                      type="checkbox"
-                      checked={tickerEnabled}
-                      onChange={(e) => setTickerEnabled(e.target.checked)}
-                    />
-                    <span>Show on Home Page</span>
-                  </label>
-                </div>
-
-                {/* Live Ticker Preview */}
+              {/* Marquee Bar Shortcut Banner */}
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line bg-surface-elevated p-5">
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                    Live Preview
+                  <h2 className="font-serif text-lg font-semibold text-ink">
+                    Header Scrolling Marquee Bar
+                  </h2>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Enable or disable the top scrolling marquee bar, edit its single-line text, and choose background &amp; font colors from the dedicated Marquee Bar panel.
                   </p>
-                  <AnnouncementTicker overrideConfig={draftTickerConfig} previewMode />
                 </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      Badge Label (EN)
-                    </label>
-                    <input
-                      type="text"
-                      value={tickerLabelEn}
-                      onChange={(e) => setTickerLabelEn(e.target.value)}
-                      placeholder="Admissions Open"
-                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      બેજ શીર્ષક (GU)
-                    </label>
-                    <input
-                      type="text"
-                      value={tickerLabelGu}
-                      onChange={(e) => setTickerLabelGu(e.target.value)}
-                      placeholder="પ્રવેશ શરૂ"
-                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      Scrolling Announcement Message (EN)
-                    </label>
-                    <input
-                      type="text"
-                      value={tickerMsgEn}
-                      onChange={(e) => setTickerMsgEn(e.target.value)}
-                      placeholder="Admissions Open for Academic Year 2026–27..."
-                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      સ્ક્રોલિંગ જાહેરાત સંદેશ (GU)
-                    </label>
-                    <input
-                      type="text"
-                      value={tickerMsgGu}
-                      onChange={(e) => setTickerMsgGu(e.target.value)}
-                      placeholder="શૈક્ષણિક વર્ષ ૨૦૨૬–૨૭ માટે પ્રવેશ પ્રક્રિયા શરૂ..."
-                      className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                    />
-                  </div>
-                </div>
-
-                {/* Color & Typography Controls */}
-                <div className="grid grid-cols-1 gap-5 rounded-md border border-line bg-canvas p-4 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      Background Color
-                    </label>
-                    <div className="mt-2 flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={tickerBgColor}
-                        onChange={(e) => setTickerBgColor(e.target.value)}
-                        aria-label="Ticker background color"
-                        className="h-9 w-11 cursor-pointer rounded border border-line bg-transparent p-0.5"
-                      />
-                      <input
-                        type="text"
-                        value={tickerBgColor}
-                        onChange={(e) => setTickerBgColor(e.target.value)}
-                        className="w-24 rounded border border-line-strong bg-surface-elevated px-2 py-1 font-mono text-xs text-ink"
-                      />
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {[
-                        '#b45309',
-                        '#b91c1c',
-                        '#1d4ed8',
-                        '#047857',
-                        '#7e22ce',
-                        '#0f766e',
-                        '#be185d',
-                        '#1e293b',
-                      ].map((hex) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          onClick={() => setTickerBgColor(hex)}
-                          aria-label={`Set background ${hex}`}
-                          style={{ backgroundColor: hex }}
-                          className={`h-6 w-6 rounded-full border-2 ${
-                            tickerBgColor.toLowerCase() === hex
-                              ? 'border-ink scale-110'
-                              : 'border-white/50'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      Font Color
-                    </label>
-                    <div className="mt-2 flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={tickerTextColor}
-                        onChange={(e) => setTickerTextColor(e.target.value)}
-                        aria-label="Ticker font color"
-                        className="h-9 w-11 cursor-pointer rounded border border-line bg-transparent p-0.5"
-                      />
-                      <input
-                        type="text"
-                        value={tickerTextColor}
-                        onChange={(e) => setTickerTextColor(e.target.value)}
-                        className="w-24 rounded border border-line-strong bg-surface-elevated px-2 py-1 font-mono text-xs text-ink"
-                      />
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {['#ffffff', '#fef08a', '#f8fafc', '#111827', '#1e3a8a'].map((hex) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          onClick={() => setTickerTextColor(hex)}
-                          aria-label={`Set font color ${hex}`}
-                          style={{ backgroundColor: hex }}
-                          className={`h-6 w-6 rounded-full border ${
-                            tickerTextColor.toLowerCase() === hex
-                              ? 'border-accent ring-2 ring-accent'
-                              : 'border-line-strong'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-ink-subtle">
-                      Font Size &amp; Scroll Speed
-                    </label>
-                    <div className="mt-2 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setTickerFontSize((s) => Math.max(12, s - 1))}
-                        aria-label="Decrease font size"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded border border-line-strong bg-surface-elevated text-ink hover:bg-surface"
-                      >
-                        <Minus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <span className="min-w-[54px] text-center font-mono text-sm font-semibold tabular-nums text-ink">
-                        {tickerFontSize}px
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTickerFontSize((s) => Math.min(24, s + 1))}
-                        aria-label="Increase font size"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded border border-line-strong bg-surface-elevated text-ink hover:bg-surface"
-                      >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <span className="text-[11px] text-ink-subtle">Speed:</span>
-                      <select
-                        value={tickerSpeed}
-                        onChange={(e) => setTickerSpeed(Number(e.target.value))}
-                        className="rounded border border-line-strong bg-surface-elevated px-2 py-1 text-xs text-ink"
-                      >
-                        <option value={16}>Fast (16s)</option>
-                        <option value={26}>Normal (26s)</option>
-                        <option value={40}>Slow (40s)</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-ink-subtle">
-                    Optional Click Link (e.g. /forms, /notices, /contact, or https://...)
-                  </label>
-                  <input
-                    type="text"
-                    value={tickerLinkUrl}
-                    onChange={(e) => setTickerLinkUrl(e.target.value)}
-                    placeholder="/forms"
-                    className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('marquee')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-line-strong bg-canvas px-4 py-2 text-xs font-medium text-ink hover:bg-surface"
+                >
+                  <span>Open Marquee Bar Panel →</span>
+                </button>
               </section>
 
               {/* Landing Popup Shortcut Banner */}
@@ -2923,6 +2741,339 @@ export function AdminPage() {
                 </ul>
               </div>
             </div>
+          )}
+
+          {/* MARQUEE BAR (Dedicated Configuration Panel) */}
+          {activeTab === 'marquee' && canPublish && (
+            <form onSubmit={handleSaveMarquee} className="space-y-6">
+              <section className="space-y-6 rounded-md border border-line bg-surface-elevated p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="font-serif text-xl font-semibold text-ink">
+                        Header Scrolling Marquee Bar
+                      </h2>
+                      <span
+                        className={`rounded border px-2 py-0.5 text-xs font-semibold ${
+                          tickerEnabled
+                            ? 'border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'border-line-strong bg-surface text-ink-muted'
+                        }`}
+                      >
+                        {tickerEnabled ? 'Enabled on Home Page' : 'Disabled'}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-ink-muted">
+                      Enable or disable the single-line scrolling marquee bar shown under the header on the home page, edit the announcement text, and customize background color, font color, size, and scroll speed.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-canvas px-3.5 py-2 text-sm font-medium text-ink">
+                      <input
+                        type="checkbox"
+                        checked={tickerEnabled}
+                        onChange={(e) => setTickerEnabled(e.target.checked)}
+                      />
+                      <span>Enable Marquee Bar</span>
+                    </label>
+                    <button
+                      type="submit"
+                      className="min-h-[38px] rounded-md bg-accent px-4 py-2 text-xs font-medium text-accent-contrast hover:bg-accent-hover"
+                    >
+                      Save Marquee Bar
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live Scrolling Marquee Preview */}
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                      Live Preview
+                    </p>
+                    {!tickerEnabled && (
+                      <span className="text-xs text-ink-subtle">
+                        Preview shown (currently disabled for public visitors)
+                      </span>
+                    )}
+                  </div>
+                  <AnnouncementTicker overrideConfig={draftTickerConfig} previewMode />
+                </div>
+
+                {/* Single-Line Marquee Text */}
+                <div className="space-y-4 rounded-md border border-line bg-canvas p-4">
+                  <div>
+                    <h3 className="text-xs font-semibold text-ink">
+                      Single-Line Marquee Text (English &amp; Gujarati)
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-ink-subtle">
+                      Keep this concise on one line for smooth horizontal scrolling (e.g. Admissions Open, Exam Schedule, Holiday Notice).
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="marquee-text-en" className="block text-xs font-medium text-ink-subtle">
+                      Marquee Text (English)
+                    </label>
+                    <input
+                      id="marquee-text-en"
+                      type="text"
+                      value={tickerMsgEn}
+                      onChange={(e) => setTickerMsgEn(e.target.value)}
+                      placeholder="Admissions Open for Academic Year 2026–27 · Scholarship forms are now available..."
+                      className="mt-1 w-full rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="marquee-text-gu" className="block text-xs font-medium text-ink-subtle">
+                      માર્કી ટેક્સ્ટ (Gujarati)
+                    </label>
+                    <input
+                      id="marquee-text-gu"
+                      type="text"
+                      value={tickerMsgGu}
+                      onChange={(e) => setTickerMsgGu(e.target.value)}
+                      placeholder="શૈક્ષણિક વર્ષ ૨૦૨૬–૨૭ માટે પ્રવેશ પ્રક્રિયા શરૂ..."
+                      className="mt-1 w-full rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+
+                {/* Ready-Made High-Contrast Color Presets */}
+                <div className="space-y-3 rounded-md border border-line bg-canvas p-4">
+                  <p className="text-xs font-semibold text-ink">
+                    Quick Color Presets (Background + Font Color)
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {[
+                      { name: 'Heritage Amber', bg: '#b45309', fg: '#ffffff' },
+                      { name: 'Xavier Navy', bg: '#1d3557', fg: '#ffffff' },
+                      { name: 'Crimson Alert', bg: '#b91c1c', fg: '#ffffff' },
+                      { name: 'Emerald Green', bg: '#047857', fg: '#ffffff' },
+                      { name: 'Royal Blue', bg: '#1d4ed8', fg: '#ffffff' },
+                      { name: 'Festive Gold', bg: '#fef08a', fg: '#1e293b' },
+                      { name: 'Deep Plum', bg: '#6b21a8', fg: '#ffffff' },
+                      { name: 'Charcoal Slate', bg: '#1e293b', fg: '#fef08a' },
+                    ].map((preset) => {
+                      const active =
+                        tickerBgColor.toLowerCase() === preset.bg &&
+                        tickerTextColor.toLowerCase() === preset.fg;
+                      return (
+                        <button
+                          key={preset.name}
+                          type="button"
+                          onClick={() => {
+                            setTickerBgColor(preset.bg);
+                            setTickerTextColor(preset.fg);
+                          }}
+                          style={{ backgroundColor: preset.bg, color: preset.fg }}
+                          className={`flex min-h-[38px] items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold transition-transform ${
+                            active
+                              ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas'
+                              : 'border-black/15 hover:opacity-95'
+                          }`}
+                        >
+                          <span className="truncate">{preset.name}</span>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Custom Background Color, Font Color, Size & Speed */}
+                <div className="grid grid-cols-1 gap-5 rounded-md border border-line bg-canvas p-4 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Background Color
+                    </label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={tickerBgColor}
+                        onChange={(e) => setTickerBgColor(e.target.value)}
+                        aria-label="Marquee background color"
+                        className="h-9 w-11 cursor-pointer rounded border border-line bg-transparent p-0.5"
+                      />
+                      <input
+                        type="text"
+                        value={tickerBgColor}
+                        onChange={(e) => setTickerBgColor(e.target.value)}
+                        className="w-24 rounded border border-line-strong bg-surface-elevated px-2 py-1 font-mono text-xs text-ink"
+                      />
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {[
+                        '#b45309',
+                        '#1d3557',
+                        '#b91c1c',
+                        '#1d4ed8',
+                        '#047857',
+                        '#7e22ce',
+                        '#0f766e',
+                        '#be185d',
+                        '#ca8a04',
+                        '#fef08a',
+                        '#f1f5f9',
+                        '#1e293b',
+                      ].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setTickerBgColor(hex)}
+                          aria-label={`Set background ${hex}`}
+                          style={{ backgroundColor: hex }}
+                          className={`h-6 w-6 rounded-full border-2 ${
+                            tickerBgColor.toLowerCase() === hex
+                              ? 'scale-110 border-ink ring-2 ring-accent'
+                              : 'border-line-strong'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Font Color
+                    </label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={tickerTextColor}
+                        onChange={(e) => setTickerTextColor(e.target.value)}
+                        aria-label="Marquee font color"
+                        className="h-9 w-11 cursor-pointer rounded border border-line bg-transparent p-0.5"
+                      />
+                      <input
+                        type="text"
+                        value={tickerTextColor}
+                        onChange={(e) => setTickerTextColor(e.target.value)}
+                        className="w-24 rounded border border-line-strong bg-surface-elevated px-2 py-1 font-mono text-xs text-ink"
+                      />
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {[
+                        '#ffffff',
+                        '#fef08a',
+                        '#fde68a',
+                        '#f8fafc',
+                        '#111827',
+                        '#1e293b',
+                        '#1e3a8a',
+                        '#991b1b',
+                      ].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setTickerTextColor(hex)}
+                          aria-label={`Set font color ${hex}`}
+                          style={{ backgroundColor: hex }}
+                          className={`h-6 w-6 rounded-full border ${
+                            tickerTextColor.toLowerCase() === hex
+                              ? 'scale-110 border-accent ring-2 ring-accent'
+                              : 'border-line-strong'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-ink-subtle">
+                      Font Size &amp; Scroll Speed
+                    </label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setTickerFontSize((s) => Math.max(12, s - 1))}
+                        aria-label="Decrease font size"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded border border-line-strong bg-surface-elevated text-ink hover:bg-surface"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-[54px] text-center font-mono text-sm font-semibold tabular-nums text-ink">
+                        {tickerFontSize}px
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTickerFontSize((s) => Math.min(24, s + 1))}
+                        aria-label="Increase font size"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded border border-line-strong bg-surface-elevated text-ink hover:bg-surface"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <span className="text-[11px] text-ink-subtle">Speed:</span>
+                      <select
+                        value={tickerSpeed}
+                        onChange={(e) => setTickerSpeed(Number(e.target.value))}
+                        className="rounded border border-line-strong bg-surface-elevated px-2 py-1 text-xs text-ink"
+                      >
+                        <option value={16}>Fast (16s)</option>
+                        <option value={26}>Normal (26s)</option>
+                        <option value={40}>Slow (40s)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Optional Click Link */}
+                <div className="space-y-2.5 rounded-md border border-line bg-canvas p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="marquee-link-url" className="text-xs font-semibold text-ink">
+                      Optional Click Link (when visitors click the marquee bar)
+                    </label>
+                    {tickerLinkUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setTickerLinkUrl('')}
+                        className="text-xs text-ink-subtle underline hover:text-ink"
+                      >
+                        Remove Link
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="marquee-link-url"
+                    type="text"
+                    value={tickerLinkUrl}
+                    onChange={(e) => setTickerLinkUrl(e.target.value)}
+                    placeholder="/forms, /notices, /events, or https://..."
+                    className="w-full rounded-md border border-line-strong bg-surface-elevated px-3 py-2 text-sm text-ink"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="text-ink-subtle">Quick links:</span>
+                    {[
+                      { label: 'Forms', path: '/forms' },
+                      { label: 'Notices', path: '/notices' },
+                      { label: 'Events', path: '/events' },
+                      { label: 'Results', path: '/results' },
+                      { label: 'Gallery', path: '/gallery' },
+                      { label: 'Contact', path: '/contact' },
+                    ].map((quick) => (
+                      <button
+                        key={quick.path}
+                        type="button"
+                        onClick={() => setTickerLinkUrl(quick.path)}
+                        className="rounded border border-line-strong bg-surface-elevated px-2 py-0.5 text-ink-muted hover:text-ink"
+                      >
+                        {quick.label} ({quick.path})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex justify-end border-t border-line pt-4">
+                  <button
+                    type="submit"
+                    className="min-h-[40px] rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
+                  >
+                    Save Marquee Bar
+                  </button>
+                </div>
+              </section>
+            </form>
           )}
 
           {/* LANDING POPUP (Dedicated Configuration Panel) */}
