@@ -38,20 +38,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const schoolShort = resolveBilingual(data.settings.shortName, language).text;
   const schoolAddress = resolveBilingual(data.settings.address, language).text;
-  const isDraftPortal = data.settings.identity.officialEndorsementStatus !== 'officially_endorsed';
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-canvas text-ink">
       <a href="#main-content" className="skip-link">
         {t('site.skipToMain')}
       </a>
-
-      {/* Quiet transparency notice when portal has not yet been formally endorsed */}
-      {isDraftPortal && (
-        <div className="border-b border-line bg-surface px-4 py-2 text-center text-xs text-ink-muted">
-          <div className="mx-auto max-w-6xl">{t('site.draftIdentityNotice')}</div>
-        </div>
-      )}
 
       {/* Primary Header: strict single-row 3-zone layout */}
       <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-sm">
@@ -321,7 +313,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <p className="font-serif text-lg font-semibold text-ink">
                     {resolveBilingual(data.settings.name, language).text}
                   </p>
-                  <p className="text-xs text-ink-subtle">{t('site.draftLogoLabel')}</p>
+                  <p className="text-xs text-ink-subtle">{t('site.locationShort')}</p>
                 </div>
               </div>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-muted">

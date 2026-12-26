@@ -236,11 +236,18 @@ export function AdminPage() {
     language,
   });
 
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+
   const loadAdminBootstrap = useCallback(async () => {
     if (!session.authenticated) return;
     try {
-      const res = await authFetch('/api/admin/bootstrap');
-      if (!res.ok) return;
+      setBootstrapError(null);
+      const res = await authFetch('/api/admin/bootstrap', { cache: 'no-store' });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        setBootstrapError(errJson.error || t('common.errorLoading'));
+        return;
+      }
       const json = (await res.json()) as AdminBootstrapData;
       setAdminData(json);
       const loadedPalette = isValidPaletteId(json.settings.themePaletteId)
@@ -296,6 +303,7 @@ export function AdminPage() {
         setUploadAlbumId(json.albums[0].id);
       }
     } catch {
+      setBootstrapError(t('common.errorLoading'));
       setFeedback({ type: 'err', text: t('common.errorLoading') });
     }
   }, [authFetch, session.authenticated, t, uploadAlbumId]);
@@ -780,6 +788,18 @@ export function AdminPage() {
     await syncAll();
   };
 
+  const handleToggleInquiryStatus = async (id: string, nextStatus: 'new' | 'reviewed') => {
+    const res = await authFetch(`/api/admin/inquiries/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return showStatus('err', json.error || 'Could not update inquiry status.');
+    showStatus('ok', nextStatus === 'reviewed' ? 'Inquiry marked as reviewed.' : 'Inquiry marked as new.');
+    await loadAdminBootstrap();
+  };
+
   if (authLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-ink-muted">
@@ -807,9 +827,7 @@ export function AdminPage() {
               ? session.authDisabledReason
               : session.setupRequired
                 ? t('admin.setupDescription')
-                : session.databaseMode === 'cloudflare_d1'
-                  ? 'Connected to Cloudflare D1 CMS API. Sign in with your verified administrator account.'
-                  : t('admin.devEnvironmentBanner')}
+                : t('admin.devEnvironmentBanner')}
           </p>
 
           {session.authDisabledReason ? (
@@ -939,21 +957,14 @@ export function AdminPage() {
         </button>
       </header>
 
-      {/* Environment & Role Transparency Notice */}
-      <div className="mt-5 space-y-2">
-        <p className="rounded-md border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
-          {session.databaseMode === 'cloudflare_d1'
-            ? session.storageMode === 'cloudflare_r2'
-              ? 'Production CMS active on Cloudflare D1 with Cloudflare R2 media storage.'
-              : 'Production CMS active on Cloudflare D1 (R2 media bucket not yet configured — events, notices, albums, YouTube videos, board results, settings, staff, and URL-linked forms save directly to D1; direct file uploads require R2).'
-            : t('admin.devEnvironmentBanner')}
-        </p>
-        {!canPublish && (
+      {/* Role Transparency Notice (editors require content admin approval) */}
+      {!canPublish && (
+        <div className="mt-5">
           <p className="rounded-md border border-heritage/40 bg-heritage-soft px-4 py-3 text-xs text-ink">
             {t('admin.editorApprovalNote')}
           </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Status Toast */}
       {feedback && (
@@ -999,7 +1010,20 @@ export function AdminPage() {
 
       {/* Tab Panels */}
       {!adminData ? (
-        <div className="py-12 text-sm text-ink-muted">{t('common.loading')}</div>
+        bootstrapError ? (
+          <div className="my-8 rounded-md border border-red-500/40 bg-red-500/10 p-6 text-sm text-ink">
+            <p>{bootstrapError}</p>
+            <button
+              type="button"
+              onClick={() => void loadAdminBootstrap()}
+              className="mt-3 inline-flex min-h-[38px] items-center rounded-md bg-accent px-4 py-1.5 text-xs font-medium text-accent-contrast hover:bg-accent-hover"
+            >
+              {t('common.retry')}
+            </button>
+          </div>
+        ) : (
+          <div className="py-12 text-sm text-ink-muted">{t('common.loading')}</div>
+        )
       ) : (
         <div className="mt-8">
           {/* OVERVIEW */}
@@ -3092,7 +3116,34 @@ export function AdminPage() {
                         {inq.senderName} ({inq.senderEmail}
                         {inq.senderPhone ? `, ${inq.senderPhone}` : ''}) · {inq.createdAt.slice(0, 10)}
                       </span>
-                      <span className="font-semibold text-accent">{inq.status}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-accent">{inq.status}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleToggleInquiryStatus(
+                              inq.id,
+                              inq.status === 'reviewed' ? 'new' : 'reviewed',
+                            )
+                          }
+                          className="rounded border border-line-strong px-2 py-0.5 text-xs text-ink hover:bg-surface"
+                        >
+                          {inq.status === 'reviewed' ? 'Mark New' : 'Mark Reviewed'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmDelete({
+                              title: `${inq.senderName} — ${inq.subject}`,
+                              endpoint: `/api/admin/inquiries/${inq.id}`,
+                            })
+                          }
+                          aria-label={t('admin.delete')}
+                          className="p-1 text-ink-muted hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <p className="mt-1.5 font-serif text-base font-semibold text-ink">
                       {inq.subject}

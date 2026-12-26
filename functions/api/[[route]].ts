@@ -23,6 +23,7 @@ import {
 } from '../../cloudflare/auth';
 import {
   appendAuditLog,
+  ensureD1Schema,
   ensureD1Seeded,
   getPublicSitePayload,
   getSchoolSettings,
@@ -244,6 +245,30 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   const method = request.method.toUpperCase();
 
   try {
+    // Reject cross-origin mutating requests (no wildcard CORS on API endpoints)
+    if (method === 'OPTIONS') {
+      return jsonResponse({ error: 'Cross-origin preflight requests are not permitted.' }, 405);
+    }
+    if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
+      const originHeader = request.headers.get('Origin');
+      if (originHeader) {
+        let parsedOrigin: URL | null = null;
+        try {
+          parsedOrigin = new URL(originHeader);
+        } catch {
+          parsedOrigin = null;
+        }
+        if (!parsedOrigin || parsedOrigin.origin !== url.origin) {
+          return jsonResponse({ error: 'Cross-origin write requests are forbidden.' }, 403);
+        }
+      }
+    }
+
+    // Non-destructively ensure all required D1 tables and indexes exist (cached per isolate)
+    if (env.DB) {
+      await ensureD1Schema(env.DB);
+    }
+
     // -----------------------------------------------------------------------
     // 1. PUBLIC API
     // -----------------------------------------------------------------------
@@ -254,7 +279,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       }
       await ensureD1Seeded(env.DB);
       const payload = await getPublicSitePayload(env.DB);
-      return jsonResponse(payload, 200, { 'Cache-Control': 'no-cache' });
+      return jsonResponse(payload, 200, { 'Cache-Control': 'no-store' });
     }
 
     if (method === 'POST' && pathname === '/api/contact') {
@@ -1088,7 +1113,12 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
             .first<{ id: string; title_en: string }>();
           if (!existingRow) return jsonResponse({ error: 'Event not found.' }, 404);
 
-          await db.prepare(`DELETE FROM events WHERE id = ?`).bind(eventId).run();
+          await db.batch([
+            db.prepare(`UPDATE albums SET event_id = NULL WHERE event_id = ?`).bind(eventId),
+            db.prepare(`UPDATE media_assets SET event_id = NULL WHERE event_id = ?`).bind(eventId),
+            db.prepare(`UPDATE videos SET event_id = NULL WHERE event_id = ?`).bind(eventId),
+            db.prepare(`DELETE FROM events WHERE id = ?`).bind(eventId),
+          ]);
           await appendAuditLog(db, {
             actorEmail: session.email,
             actorRole: session.role,
@@ -1484,7 +1514,12 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
             .first<{ id: string; title_en: string }>();
           if (!existingRow) return jsonResponse({ error: 'Album not found.' }, 404);
 
-          await db.prepare(`DELETE FROM albums WHERE id = ?`).bind(albumId).run();
+          await db.batch([
+            db.prepare(`UPDATE events SET album_id = NULL WHERE album_id = ?`).bind(albumId),
+            db.prepare(`UPDATE media_assets SET album_id = NULL WHERE album_id = ?`).bind(albumId),
+            db.prepare(`UPDATE videos SET album_id = NULL WHERE album_id = ?`).bind(albumId),
+            db.prepare(`DELETE FROM albums WHERE id = ?`).bind(albumId),
+          ]);
           await appendAuditLog(db, {
             actorEmail: session.email,
             actorRole: session.role,
@@ -1760,7 +1795,12 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
           .first<{ id: string; storage_driver: string; original_key: string; optimized_key: string }>();
         if (!existingRow) return jsonResponse({ error: 'Media asset not found.' }, 404);
 
-        await db.prepare(`DELETE FROM media_assets WHERE id = ?`).bind(mediaId).run();
+        await db.batch([
+          db.prepare(`UPDATE albums SET cover_media_id = NULL WHERE cover_media_id = ?`).bind(mediaId),
+          db.prepare(`UPDATE events SET cover_media_id = NULL WHERE cover_media_id = ?`).bind(mediaId),
+          db.prepare(`UPDATE staff_profiles SET photo_media_id = NULL WHERE photo_media_id = ?`).bind(mediaId),
+          db.prepare(`DELETE FROM media_assets WHERE id = ?`).bind(mediaId),
+        ]);
         if (existingRow.storage_driver === 'r2' && env.MEDIA_BUCKET) {
           await env.MEDIA_BUCKET.delete([existingRow.original_key, existingRow.optimized_key]);
         }
@@ -1867,29 +1907,130 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
         return jsonResponse(record, 201);
       }
 
-      const videoDeleteMatch = pathname.match(/^\/api\/admin\/videos\/([^/]+)$/);
-      if (videoDeleteMatch && method === 'DELETE') {
-        const authCheck = await requireRole(request, env, ['super_admin', 'content_admin']);
-        if ('response' in authCheck) return authCheck.response;
-        const { session } = authCheck;
+      const videoMatch = pathname.match(/^\/api\/admin\/videos\/([^/]+)$/);
+      if (videoMatch) {
+        const videoId = decodeURIComponent(videoMatch[1]);
+        if (method === 'PUT') {
+          const authCheck = await requireRole(request, env);
+          if ('response' in authCheck) return authCheck.response;
+          const { session } = authCheck;
+          const body = await readJsonBody(request);
+          if (!body) return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
 
-        const videoId = decodeURIComponent(videoDeleteMatch[1]);
-        const existingRow = await db
-          .prepare(`SELECT id, title_en FROM videos WHERE id = ? LIMIT 1`)
-          .bind(videoId)
-          .first<{ id: string; title_en: string }>();
-        if (!existingRow) return jsonResponse({ error: 'Video record not found.' }, 404);
+          const existingRow = await db
+            .prepare(`SELECT * FROM videos WHERE id = ? LIMIT 1`)
+            .bind(videoId)
+            .first();
+          if (!existingRow) return jsonResponse({ error: 'Video record not found.' }, 404);
+          const existing = mapVideoRow(existingRow);
 
-        await db.prepare(`DELETE FROM videos WHERE id = ?`).bind(videoId).run();
-        await appendAuditLog(db, {
-          actorEmail: session.email,
-          actorRole: session.role,
-          action: 'DELETE_VIDEO',
-          entityType: 'video',
-          entityId: existingRow.id,
-          summary: `Removed YouTube video "${existingRow.title_en}"`,
-        });
-        return jsonResponse({ ok: true });
+          let youtubeUrl = existing.youtubeUrl;
+          let youtubeId = existing.youtubeId;
+          let videoType = existing.videoType;
+          if (typeof body.youtubeUrl === 'string' && body.youtubeUrl.trim()) {
+            const parsed = parseYouTubeInput(sanitizeText(body.youtubeUrl, 400));
+            if (!parsed.valid) {
+              return jsonResponse({ error: parsed.error || 'Invalid YouTube URL or video ID.' }, 400);
+            }
+            youtubeUrl = parsed.canonicalUrl;
+            youtubeId = parsed.id;
+            videoType = parsed.type;
+          }
+
+          const nextStatus =
+            body.status !== undefined
+              ? resolveRequestedStatus(body.status, session.role, false)
+              : existing.status;
+
+          const updated: VideoRecord = {
+            ...existing,
+            youtubeUrl,
+            youtubeId,
+            videoType,
+            title: body.title ? sanitizeBilingual(body.title, 200) : existing.title,
+            description: body.description ? sanitizeBilingual(body.description, 2000) : existing.description,
+            eventId: body.eventId !== undefined ? sanitizeText(body.eventId, 80) || null : existing.eventId,
+            albumId: body.albumId !== undefined ? sanitizeText(body.albumId, 80) || null : existing.albumId,
+            publishedDate:
+              body.publishedDate !== undefined
+                ? sanitizeText(body.publishedDate, 20) || null
+                : existing.publishedDate,
+            channelName:
+              body.channelName !== undefined
+                ? sanitizeText(body.channelName, 120) || existing.channelName
+                : existing.channelName,
+            channelUrl:
+              body.channelUrl !== undefined
+                ? sanitizeOptionalUrl(body.channelUrl) || existing.channelUrl
+                : existing.channelUrl,
+            embedAllowed:
+              body.embedAllowed !== undefined ? Boolean(body.embedAllowed) : existing.embedAllowed,
+            status: nextStatus,
+            updatedAt: new Date().toISOString(),
+          };
+
+          await db
+            .prepare(
+              `UPDATE videos SET
+                youtube_url = ?, youtube_id = ?, video_type = ?, title_en = ?, title_gu = ?,
+                description_en = ?, description_gu = ?, event_id = ?, album_id = ?, published_date = ?,
+                channel_name = ?, channel_url = ?, embed_allowed = ?, status = ?, updated_at = ?
+               WHERE id = ?`,
+            )
+            .bind(
+              updated.youtubeUrl,
+              updated.youtubeId,
+              updated.videoType,
+              updated.title.en,
+              updated.title.gu,
+              updated.description.en,
+              updated.description.gu,
+              updated.eventId ?? null,
+              updated.albumId ?? null,
+              updated.publishedDate ?? null,
+              updated.channelName,
+              updated.channelUrl,
+              updated.embedAllowed ? 1 : 0,
+              updated.status,
+              updated.updatedAt,
+              updated.id,
+            )
+            .run();
+
+          await appendAuditLog(db, {
+            actorEmail: session.email,
+            actorRole: session.role,
+            action: 'UPDATE_VIDEO',
+            entityType: 'video',
+            entityId: updated.id,
+            summary: `Updated YouTube video "${updated.title.en}" (${updated.status})`,
+          });
+
+          return jsonResponse(updated);
+        }
+
+        if (method === 'DELETE') {
+          const authCheck = await requireRole(request, env, ['super_admin', 'content_admin']);
+          if ('response' in authCheck) return authCheck.response;
+          const { session } = authCheck;
+
+          const existingRow = await db
+            .prepare(`SELECT id, title_en FROM videos WHERE id = ? LIMIT 1`)
+            .bind(videoId)
+            .first<{ id: string; title_en: string }>();
+          if (!existingRow) return jsonResponse({ error: 'Video record not found.' }, 404);
+
+          await db.prepare(`DELETE FROM videos WHERE id = ?`).bind(videoId).run();
+          await appendAuditLog(db, {
+            actorEmail: session.email,
+            actorRole: session.role,
+            action: 'DELETE_VIDEO',
+            entityType: 'video',
+            entityId: existingRow.id,
+            summary: `Removed YouTube video "${existingRow.title_en}"`,
+          });
+          return jsonResponse({ ok: true });
+        }
       }
 
       // --- Board Examination Results CRUD ---
@@ -2981,37 +3122,62 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
 
       // --- Contact Inquiries ---
       const inquiryMatch = pathname.match(/^\/api\/admin\/inquiries\/([^/]+)$/);
-      if (inquiryMatch && method === 'PUT') {
-        const authCheck = await requireRole(request, env, ['super_admin', 'content_admin']);
-        if ('response' in authCheck) return authCheck.response;
-        const { session } = authCheck;
-        const body = await readJsonBody(request);
-        if (!body) return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
-
+      if (inquiryMatch) {
         const inquiryId = decodeURIComponent(inquiryMatch[1]);
-        const existingRow = await db
-          .prepare(`SELECT * FROM contact_submissions WHERE id = ? LIMIT 1`)
-          .bind(inquiryId)
-          .first();
-        if (!existingRow) return jsonResponse({ error: 'Inquiry not found.' }, 404);
-        const existing = mapContactRow(existingRow);
+        if (method === 'PUT') {
+          const authCheck = await requireRole(request, env, ['super_admin', 'content_admin']);
+          if ('response' in authCheck) return authCheck.response;
+          const { session } = authCheck;
+          const body = await readJsonBody(request);
+          if (!body) return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
 
-        const nextStatus = body.status === 'reviewed' ? 'reviewed' : 'new';
-        await db
-          .prepare(`UPDATE contact_submissions SET status = ? WHERE id = ?`)
-          .bind(nextStatus, inquiryId)
-          .run();
+          const existingRow = await db
+            .prepare(`SELECT * FROM contact_submissions WHERE id = ? LIMIT 1`)
+            .bind(inquiryId)
+            .first();
+          if (!existingRow) return jsonResponse({ error: 'Inquiry not found.' }, 404);
+          const existing = mapContactRow(existingRow);
 
-        await appendAuditLog(db, {
-          actorEmail: session.email,
-          actorRole: session.role,
-          action: 'REVIEW_INQUIRY',
-          entityType: 'contact',
-          entityId: inquiryId,
-          summary: `Marked contact inquiry from ${existing.senderName} as ${nextStatus}`,
-        });
+          const nextStatus = body.status === 'reviewed' ? 'reviewed' : 'new';
+          await db
+            .prepare(`UPDATE contact_submissions SET status = ? WHERE id = ?`)
+            .bind(nextStatus, inquiryId)
+            .run();
 
-        return jsonResponse({ ...existing, status: nextStatus });
+          await appendAuditLog(db, {
+            actorEmail: session.email,
+            actorRole: session.role,
+            action: 'REVIEW_INQUIRY',
+            entityType: 'contact',
+            entityId: inquiryId,
+            summary: `Marked contact inquiry from ${existing.senderName} as ${nextStatus}`,
+          });
+
+          return jsonResponse({ ...existing, status: nextStatus });
+        }
+
+        if (method === 'DELETE') {
+          const authCheck = await requireRole(request, env, ['super_admin', 'content_admin']);
+          if ('response' in authCheck) return authCheck.response;
+          const { session } = authCheck;
+
+          const existingRow = await db
+            .prepare(`SELECT id, sender_name FROM contact_submissions WHERE id = ? LIMIT 1`)
+            .bind(inquiryId)
+            .first<{ id: string; sender_name: string }>();
+          if (!existingRow) return jsonResponse({ error: 'Inquiry not found.' }, 404);
+
+          await db.prepare(`DELETE FROM contact_submissions WHERE id = ?`).bind(inquiryId).run();
+          await appendAuditLog(db, {
+            actorEmail: session.email,
+            actorRole: session.role,
+            action: 'DELETE_INQUIRY',
+            entityType: 'contact',
+            entityId: existingRow.id,
+            summary: `Deleted contact inquiry from ${existingRow.sender_name}`,
+          });
+          return jsonResponse({ ok: true });
+        }
       }
     }
 

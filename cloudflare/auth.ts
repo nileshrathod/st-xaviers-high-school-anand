@@ -437,7 +437,26 @@ export async function resolveRequestSession(
   const bearer = extractBearerToken(request);
   if (bearer && env.SESSION_SECRET) {
     const verified = await verifySessionTokenWeb(bearer, env.SESSION_SECRET);
-    if (verified) return verified;
+    if (verified) {
+      if (db && verified.userId.startsWith('usr-')) {
+        const activeUser = await db
+          .prepare(
+            `SELECT id, email, display_name, role, is_active FROM admin_users WHERE id = ? AND is_active = 1 LIMIT 1`,
+          )
+          .bind(verified.userId)
+          .first<{ id: string; email: string; display_name: string; role: AdminRole; is_active: number }>();
+        if (!activeUser) {
+          return null;
+        }
+        return {
+          ...verified,
+          email: activeUser.email,
+          displayName: activeUser.display_name,
+          role: activeUser.role,
+        };
+      }
+      return verified;
+    }
   }
 
   // 2. Cloudflare Access JWT (when CF_ACCESS_TEAM_DOMAIN & CF_ACCESS_AUD are configured)

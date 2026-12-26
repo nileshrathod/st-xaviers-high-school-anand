@@ -1,5 +1,5 @@
 # Cloudflare Pages + D1 Configuration (R2 is optional for initial deployment)
-name = "st-xaviers-gamdi-anand"
+name = "st-xaviers-high-school-anand"
 compatibility_date = "2026-01-01"
 pages_build_output_dir = "dist"
 

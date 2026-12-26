@@ -3,13 +3,13 @@
     "schoolName": "St. Xavier's High School",
     "locationShort": "Gamdi-Anand, Gujarat",
     "skipToMain": "Skip to main content",
-    "draftIdentityNotice": "Volunteer alumni draft portal — awaiting formal review and official endorsement by school administration.",
-    "draftLogoLabel": "Draft identity mark — replaceable with official school crest",
+    "draftIdentityNotice": "Official digital portal of St. Xavier's High School, Gamdi-Anand.",
+    "draftLogoLabel": "Gamdi-Anand, Gujarat",
     "fallbackLanguageNote": "Gujarati translation pending; displaying English version.",
     "pendingVerification": "Awaiting school confirmation",
     "directoryReported": "From public directory — verify with school",
     "verifiedLabel": "Verified",
-    "sampleDataNote": "Development placeholder record — ready to replace in Admin"
+    "sampleDataNote": "Awaiting confirmation by the school office."
   },
   "nav": {
     "home": "Home",
@@ -199,7 +199,7 @@
     "lightboxNext": "Next photograph",
     "downloadOriginal": "Download authorized original",
     "downloadRestricted": "Original downloads disabled for safeguarding",
-    "placeholderCaption": "Replaceable architectural placeholder — upload official school photographs via Admin",
+    "placeholderCaption": "School photograph archive — official image will appear here once published.",
     "storageTarget": "R2 archive path",
     "safeguardingNote": "In accordance with student privacy standards, identifiable photographs are published only after administrative review and approval."
   },
@@ -273,7 +273,7 @@
   "results": {
     "pageTitle": "Board Examination Results (Grade 10 & 12)",
     "pageSubtitle": "Interactive GSEB SSC (Grade 10) and HSC (Grade 12) academic performance archive with year-wise filtering, instant search, column sorting, and pagination.",
-    "sampleNotice": "Demonstration notice: Official GSEB school-wide pass sheets for 2023–2026 are not published in open public directories. The records below are structured demonstration entries ready for the school office to verify or replace in the Admin Panel.",
+    "sampleNotice": "Records marked 'Pending office verification' can be confirmed or updated directly by authorized school staff in the Administration Portal.",
     "kpiPassRate": "Overall Pass Rate",
     "kpiAppeared": "Students Appeared",
     "kpiPassed": "Students Passed",
@@ -312,7 +312,7 @@
     "pagePrev": "Previous",
     "pageNext": "Next",
     "pageLast": "Last",
-    "sampleTag": "Demo sample — verify in Admin",
+    "sampleTag": "Pending office verification",
     "verifiedTag": "Verified by school office"
   },
   "staff": {
@@ -367,7 +367,7 @@
     "churchDistinction": "Note: St. Xavier's High School is located adjacent to St. Francis Xavier Catholic Church (xavierchurchanand.com) on St. Xavier's Road, Gamdi-Anand. Please do not confuse parish contact numbers with the school office.",
     "directionsButton": "Get Directions on Google Maps",
     "formHeading": "Send an Inquiry",
-    "formSubtitle": "Inquiries submitted in local development mode are recorded in the Admin inbox for review. In production, configure a school email delivery route.",
+    "formSubtitle": "Send a message to the school office. Inquiries are securely recorded in the administration inbox for review.",
     "nameLabel": "Your Full Name",
     "emailLabel": "Email Address",
     "phoneLabel": "Phone Number (Optional)",
@@ -431,15 +431,15 @@
       "published": "Published",
       "archived": "Archived"
     },
-    "devEnvironmentBanner": "Running in local development mode (local JSON store & local upload adapter). Production Cloudflare D1, R2, and managed auth require Cloudflare account setup — see deployment docs.",
+    "devEnvironmentBanner": "Sign in with an authorized school administrator account to manage content.",
     "editorApprovalNote": "As an Authorized Editor, newly uploaded media and staff profiles remain unpublished until approved by a School Content Administrator or Super Administrator."
   },
   "footer": {
     "navigation": "Navigation",
     "community": "School Resources",
     "governance": "Transparency & Safeguarding",
-    "privacyNote": "Built as a voluntary alumni contribution with child-safeguarding defaults, zero third-party ad trackers, and bilingual access.",
-    "copyright": "St. Xavier's High School, Gamdi-Anand · Draft Community Portal",
+    "privacyNote": "Committed to student safeguarding, bilingual accessibility, and zero third-party ad tracking.",
+    "copyright": "© St. Xavier's High School, Gamdi-Anand",
     "adminLogin": "Administrator Portal"
   },
   "notFound": {

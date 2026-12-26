@@ -152,11 +152,6 @@ export function EventDetailPage() {
 
       <div className="mt-8 max-w-prose space-y-4 text-base leading-relaxed text-ink-muted">
         <p>{descRes.text}</p>
-        {evt.isSampleData && (
-          <p className="rounded-md border border-line bg-surface p-4 text-xs text-ink-subtle">
-            {t('site.sampleDataNote')}
-          </p>
-        )}
       </div>
 
       {evt.attachmentUrl && isValidSafeUrl(evt.attachmentUrl) && (

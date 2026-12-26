@@ -83,11 +83,6 @@ export function MediaFrame({
           <Camera className="h-3.5 w-3.5 text-heritage" aria-hidden="true" />
           <span>{t('site.pendingVerification')}</span>
         </span>
-        {showStorageKey && media?.optimizedKey && (
-          <span className="hidden truncate font-mono text-[11px] sm:inline" title={media.optimizedKey}>
-            {media.optimizedKey}
-          </span>
-        )}
       </div>
 
       <div className="relative z-10 my-auto py-3">

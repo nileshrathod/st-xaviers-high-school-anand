@@ -21,8 +21,8 @@ const DEFAULT_SESSION: AuthSessionState = {
   user: null,
   setupRequired: false,
   envPasscodeConfigured: false,
-  storageMode: 'local_dev',
-  databaseMode: 'local_json_dev',
+  storageMode: 'r2_unconfigured',
+  databaseMode: 'cloudflare_d1',
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (currentToken) {
         headers.Authorization = `Bearer ${currentToken}`;
       }
-      const res = await fetch('/api/auth/session', { headers });
+      const res = await fetch('/api/auth/session', { cache: 'no-store', headers });
       if (!res.ok) throw new Error('Session endpoint unavailable');
       const data = (await res.json()) as AuthSessionState;
       setSession(data);
@@ -49,7 +49,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(null);
       }
     } catch {
-      setSession(DEFAULT_SESSION);
+      setSession({
+        ...DEFAULT_SESSION,
+        authDisabledReason:
+          'Unable to reach the administration service. Please verify the deployment API is online.',
+      });
     } finally {
       setLoading(false);
     }
