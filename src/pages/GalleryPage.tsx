@@ -1,15 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Maximize2, Search, X } from 'lucide-react';
 import { FullscreenImageViewer } from '../components/FullscreenImageViewer';
 import { MediaFrame } from '../components/MediaFrame';
+import {
+  GalleryPageSize,
+  PageSizeSelect,
+  PaginationBar,
+} from '../components/PaginationBar';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { resolveBilingual } from '../lib/bilingual';
 import { EventCategory, MediaAsset } from '../types/content';
-
-const ALBUMS_PER_PAGE = 9;
 
 const CATEGORIES: EventCategory[] = [
   'annual_day',
@@ -33,7 +36,9 @@ export function GalleryPage() {
   const [academicYear, setAcademicYear] = useState('all');
   const [calendarYear, setCalendarYear] = useState('all');
   const [category, setCategory] = useState('all');
-  const [visibleCount, setVisibleCount] = useState(ALBUMS_PER_PAGE);
+  const [pageSize, setPageSize] = useState<GalleryPageSize>(6);
+  const [currentPage, setCurrentPage] = useState(1);
+  const gridTopRef = useRef<HTMLDivElement | null>(null);
 
   // Quick full-screen viewer directly from the Gallery page
   const [viewerAlbumId, setViewerAlbumId] = useState<string | null>(null);
@@ -62,13 +67,18 @@ export function GalleryPage() {
   );
 
   const filteredAlbums = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const tokens = searchQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
     return data.albums.filter((alb) => {
       if (academicYear !== 'all' && alb.academicYear !== academicYear) return false;
       if (calendarYear !== 'all' && String(alb.calendarYear) !== calendarYear) return false;
       if (category !== 'all' && alb.category !== category) return false;
 
-      if (q) {
+      if (tokens.length > 0) {
         const albumPhotos = data.media.filter((m) => m.albumId === alb.id);
         const categoryLabel = t(`events.categories.${alb.category}`);
         const haystack = [
@@ -90,14 +100,27 @@ export function GalleryPage() {
           .join(' ')
           .toLowerCase();
 
-        if (!haystack.includes(q)) return false;
+        if (!tokens.every((tok) => haystack.includes(tok))) return false;
       }
 
       return true;
     });
   }, [data.albums, data.media, academicYear, calendarYear, category, searchQuery, t]);
 
-  const visibleAlbums = filteredAlbums.slice(0, visibleCount);
+  const totalEntries = filteredAlbums.length;
+  const effectivePageSize = pageSize === 'all' ? Math.max(1, totalEntries) : pageSize;
+  const totalPages =
+    pageSize === 'all' ? 1 : Math.max(1, Math.ceil(totalEntries / effectivePageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * effectivePageSize;
+  const pagedAlbums =
+    pageSize === 'all'
+      ? filteredAlbums
+      : filteredAlbums.slice(startIdx, startIdx + effectivePageSize);
+  const showingFrom = totalEntries === 0 ? 0 : startIdx + 1;
+  const showingTo =
+    pageSize === 'all' ? totalEntries : Math.min(startIdx + effectivePageSize, totalEntries);
+
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     academicYear !== 'all' ||
@@ -109,7 +132,12 @@ export function GalleryPage() {
     setAcademicYear('all');
     setCalendarYear('all');
     setCategory('all');
-    setVisibleCount(ALBUMS_PER_PAGE);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    gridTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const activeViewerAlbum = viewerAlbumId
@@ -132,7 +160,10 @@ export function GalleryPage() {
       </header>
 
       {/* Search + Multi-criteria Filter Bar */}
-      <div className="mt-8 space-y-4 rounded-md border border-line bg-surface-elevated p-4 sm:p-5">
+      <div
+        ref={gridTopRef}
+        className="mt-8 scroll-mt-24 space-y-4 rounded-md border border-line bg-surface-elevated p-4 sm:p-5"
+      >
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-subtle"
@@ -143,7 +174,7 @@ export function GalleryPage() {
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
-              setVisibleCount(ALBUMS_PER_PAGE);
+              setCurrentPage(1);
             }}
             placeholder={t('gallery.searchPlaceholder')}
             aria-label={t('gallery.searchPlaceholder')}
@@ -152,7 +183,10 @@ export function GalleryPage() {
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              onClick={() => {
+                setSearchQuery('');
+                setCurrentPage(1);
+              }}
               aria-label={t('gallery.clearFilters')}
               className="absolute top-1/2 right-2.5 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-subtle hover:bg-surface hover:text-ink"
             >
@@ -166,7 +200,7 @@ export function GalleryPage() {
             value={academicYear}
             onChange={(e) => {
               setAcademicYear(e.target.value);
-              setVisibleCount(ALBUMS_PER_PAGE);
+              setCurrentPage(1);
             }}
             aria-label={t('gallery.allAcademicYears')}
             className="min-h-[42px] rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink"
@@ -183,7 +217,7 @@ export function GalleryPage() {
             value={calendarYear}
             onChange={(e) => {
               setCalendarYear(e.target.value);
-              setVisibleCount(ALBUMS_PER_PAGE);
+              setCurrentPage(1);
             }}
             aria-label={t('gallery.allCalendarYears')}
             className="min-h-[42px] rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink"
@@ -200,7 +234,7 @@ export function GalleryPage() {
             value={category}
             onChange={(e) => {
               setCategory(e.target.value);
-              setVisibleCount(ALBUMS_PER_PAGE);
+              setCurrentPage(1);
             }}
             aria-label={t('gallery.allCategories')}
             className="min-h-[42px] rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink"
@@ -214,33 +248,49 @@ export function GalleryPage() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-subtle">
-          <span className="tabular-nums">
-            {t('gallery.showingAlbums', {
-              shown: visibleAlbums.length,
-              total: filteredAlbums.length,
-            })}
-          </span>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="font-medium text-accent hover:underline"
-            >
-              {t('gallery.clearFilters')}
-            </button>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs text-ink-subtle">
+          <PageSizeSelect
+            id="gallery-page-length"
+            value={pageSize}
+            onChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel={t('gallery.albumsPerPageLabel')}
+          />
+
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="tabular-nums">
+              {t('gallery.showingRange', {
+                from: showingFrom,
+                to: showingTo,
+                total: totalEntries,
+              })}
+              {totalEntries !== data.albums.length
+                ? ` ${t('gallery.filteredFrom', { max: data.albums.length })}`
+                : ''}
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="font-medium text-accent hover:underline"
+              >
+                {t('gallery.clearFilters')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Album Grid */}
-      {visibleAlbums.length === 0 ? (
+      {pagedAlbums.length === 0 ? (
         <div className="mt-8 rounded-md border border-line bg-surface-elevated p-10 text-center text-sm text-ink-muted">
           {t('gallery.noAlbums')}
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {visibleAlbums.map((album) => {
+          {pagedAlbums.map((album) => {
             const albumPhotos = data.media.filter((m) => m.albumId === album.id);
             const cover = data.media.find((m) => m.id === album.coverMediaId) || albumPhotos[0] || null;
             const photoCount = albumPhotos.length;
@@ -314,16 +364,28 @@ export function GalleryPage() {
         </div>
       )}
 
-      {visibleCount < filteredAlbums.length && (
-        <div className="mt-10 text-center">
-          <button
-            type="button"
-            onClick={() => setVisibleCount((c) => c + ALBUMS_PER_PAGE)}
-            className="inline-flex min-h-[44px] items-center rounded-md border border-line-strong bg-surface-elevated px-6 py-2.5 text-sm font-medium text-ink hover:bg-surface"
-          >
-            {t('gallery.loadMorePhotos')}
-          </button>
-        </div>
+      {totalEntries > 0 && (
+        <PaginationBar
+          currentPage={safePage}
+          totalPages={totalPages}
+          showingFrom={showingFrom}
+          showingTo={showingTo}
+          filteredTotal={totalEntries}
+          unfilteredTotal={data.albums.length}
+          showingLabel={t('gallery.showingRange', {
+            from: showingFrom,
+            to: showingTo,
+            total: totalEntries,
+          })}
+          filteredFromLabel={t('gallery.filteredFrom', { max: data.albums.length })}
+          navAriaLabel="Photo gallery pagination"
+          pageSize={pageSize}
+          onPageChange={handlePageChange}
+          onShowAll={() => {
+            setPageSize('all');
+            setCurrentPage(1);
+          }}
+        />
       )}
 
       <FullscreenImageViewer

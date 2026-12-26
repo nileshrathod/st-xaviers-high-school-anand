@@ -1,6 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Play, Search, X, Youtube } from 'lucide-react';
+import {
+  GalleryPageSize,
+  PageSizeSelect,
+  PaginationBar,
+} from '../components/PaginationBar';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSiteData } from '../contexts/SiteDataContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
@@ -194,6 +199,9 @@ export function VideosPage() {
   const [selectedYear, setSelectedYear] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedChannel, setSelectedChannel] = useState('all');
+  const [pageSize, setPageSize] = useState<GalleryPageSize>(6);
+  const [currentPage, setCurrentPage] = useState(1);
+  const gridTopRef = useRef<HTMLElement | null>(null);
 
   useDocumentMeta({
     title: t('videos.pageTitle'),
@@ -234,13 +242,18 @@ export function VideosPage() {
   );
 
   const filteredVideos = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const tokens = searchQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
     return enrichedVideos.filter(({ video, year, category }) => {
       if (selectedYear !== 'all' && year !== selectedYear) return false;
       if (selectedCategory !== 'all' && category !== selectedCategory) return false;
       if (selectedChannel !== 'all' && video.channelName !== selectedChannel) return false;
 
-      if (q) {
+      if (tokens.length > 0) {
         const linkedEvent = video.eventId ? events.find((e) => e.id === video.eventId) : null;
         const linkedAlbum = video.albumId ? albums.find((a) => a.id === video.albumId) : null;
         const haystack = [
@@ -260,7 +273,7 @@ export function VideosPage() {
           .join(' ')
           .toLowerCase();
 
-        if (!haystack.includes(q)) return false;
+        if (!tokens.every((tok) => haystack.includes(tok))) return false;
       }
 
       return true;
@@ -276,6 +289,20 @@ export function VideosPage() {
     t,
   ]);
 
+  const totalEntries = filteredVideos.length;
+  const effectivePageSize = pageSize === 'all' ? Math.max(1, totalEntries) : pageSize;
+  const totalPages =
+    pageSize === 'all' ? 1 : Math.max(1, Math.ceil(totalEntries / effectivePageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * effectivePageSize;
+  const pagedVideos =
+    pageSize === 'all'
+      ? filteredVideos
+      : filteredVideos.slice(startIdx, startIdx + effectivePageSize);
+  const showingFrom = totalEntries === 0 ? 0 : startIdx + 1;
+  const showingTo =
+    pageSize === 'all' ? totalEntries : Math.min(startIdx + effectivePageSize, totalEntries);
+
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     selectedYear !== 'all' ||
@@ -287,6 +314,12 @@ export function VideosPage() {
     setSelectedYear('all');
     setSelectedCategory('all');
     setSelectedChannel('all');
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    gridTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -351,7 +384,10 @@ export function VideosPage() {
       </section>
 
       {/* Instant Search + Filter Criteria Bar (matching Photo Archive) */}
-      <section className="mt-8 space-y-4 rounded-md border border-line bg-surface-elevated p-4 sm:p-5">
+      <section
+        ref={gridTopRef}
+        className="mt-8 scroll-mt-24 space-y-4 rounded-md border border-line bg-surface-elevated p-4 sm:p-5"
+      >
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-subtle"
@@ -360,7 +396,10 @@ export function VideosPage() {
           <input
             type="search"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder={t('videos.searchPlaceholder')}
             aria-label={t('videos.searchPlaceholder')}
             className="min-h-[44px] w-full rounded-md border border-line-strong bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
@@ -368,7 +407,10 @@ export function VideosPage() {
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              onClick={() => {
+                setSearchQuery('');
+                setCurrentPage(1);
+              }}
               aria-label={t('videos.clearFilters')}
               className="absolute top-1/2 right-2.5 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-subtle hover:bg-surface hover:text-ink"
             >
@@ -380,7 +422,10 @@ export function VideosPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <select
             value={selectedYear}
-            onChange={(e) => setSelectedYear(e.target.value)}
+            onChange={(e) => {
+              setSelectedYear(e.target.value);
+              setCurrentPage(1);
+            }}
             aria-label={t('videos.allYears')}
             className="min-h-[42px] rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink"
           >
@@ -394,7 +439,10 @@ export function VideosPage() {
 
           <select
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            onChange={(e) => {
+              setSelectedCategory(e.target.value);
+              setCurrentPage(1);
+            }}
             aria-label={t('videos.allCategories')}
             className="min-h-[42px] rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink"
           >
@@ -408,7 +456,10 @@ export function VideosPage() {
 
           <select
             value={selectedChannel}
-            onChange={(e) => setSelectedChannel(e.target.value)}
+            onChange={(e) => {
+              setSelectedChannel(e.target.value);
+              setCurrentPage(1);
+            }}
             aria-label={t('videos.allChannels')}
             className="min-h-[42px] rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink"
           >
@@ -421,37 +472,77 @@ export function VideosPage() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-subtle">
-          <span className="tabular-nums">
-            {t('videos.showingCount', {
-              shown: filteredVideos.length,
-              total: videos.length,
-            })}
-          </span>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="font-medium text-accent hover:underline"
-            >
-              {t('videos.clearFilters')}
-            </button>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs text-ink-subtle">
+          <PageSizeSelect
+            id="videos-page-length"
+            value={pageSize}
+            onChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel={t('videos.videosPerPageLabel')}
+          />
+
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="tabular-nums">
+              {t('videos.showingRange', {
+                from: showingFrom,
+                to: showingTo,
+                total: totalEntries,
+              })}
+              {totalEntries !== videos.length
+                ? ` ${t('videos.filteredFrom', { max: videos.length })}`
+                : ''}
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="font-medium text-accent hover:underline"
+              >
+                {t('videos.clearFilters')}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Video Cards */}
       <section className="mt-8">
-        {filteredVideos.length === 0 ? (
+        {pagedVideos.length === 0 ? (
           <div className="rounded-md border border-line bg-surface-elevated p-10 text-center text-sm text-ink-muted">
             {t('videos.noVideos')}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {filteredVideos.map(({ video, category }) => (
+            {pagedVideos.map(({ video, category }) => (
               <VideoCard key={video.id} video={video} category={category} />
             ))}
           </div>
+        )}
+
+        {totalEntries > 0 && (
+          <PaginationBar
+            currentPage={safePage}
+            totalPages={totalPages}
+            showingFrom={showingFrom}
+            showingTo={showingTo}
+            filteredTotal={totalEntries}
+            unfilteredTotal={videos.length}
+            showingLabel={t('videos.showingRange', {
+              from: showingFrom,
+              to: showingTo,
+              total: totalEntries,
+            })}
+            filteredFromLabel={t('videos.filteredFrom', { max: videos.length })}
+            navAriaLabel="Video gallery pagination"
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+            onShowAll={() => {
+              setPageSize('all');
+              setCurrentPage(1);
+            }}
+          />
         )}
       </section>
     </div>
